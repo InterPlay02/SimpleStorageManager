@@ -1,5 +1,4 @@
-// Setup de preparacao para Forge 1.20.1 (Forge 47.4.28).
-// Nenhuma classe do mod foi portada para este projeto nesta etapa.
+// Forge 1.20.1 (Forge 47.4.28) — portabilidade concluida do Simple Storage Manager.
 plugins {
     id 'eclipse'
     id 'idea'
@@ -26,10 +25,19 @@ minecraft {
 
     runs {
         configureEach {
+            // O ForgeGradle usa project.name com pontos, mas o plugin IDEA do Gradle
+            // sanitiza os pontos no nome do .iml. Sem isso o runClient abre com
+            // "module not specified" no IntelliJ.
+            ideaModule project.name.replace('.', '_') + '.main'
+
             workingDirectory project.file('run')
 
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
+            // Necessario para remapear refmaps de mixins de mods de terceiros (EMI/REI/JEI)
+            // dos nomes SRG para os nomes oficiais usados no ambiente de dev 1.20.1.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 
             mods {
                 "${mod_id}" {
@@ -73,6 +81,10 @@ repositories {
         url = 'https://maven.shedaniel.me/'
     }
     maven {
+        name = 'Architectury'
+        url = 'https://maven.architectury.dev/'
+    }
+    maven {
         name = 'TerraformersMC'
         url = 'https://maven.terraformersmc.com/releases/'
     }
@@ -86,9 +98,32 @@ dependencies {
     // Minecraft + Forge 1.20.1.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // IMPORTANTE (etapa futura): as integracoes com JEI, REI, EMI, Sophisticated e Storage Drawers
-    // precisam de versoes compativeis com Forge 1.20.1 e devem ser declaradas como compileOnly
-    // usando fg.deobf(...). Nenhuma dessas dependencias e adicionada nesta etapa de preparacao.
+    // Integracoes opcionais — compileOnly: nenhuma e incorporada ao JAR final.
+    // Versoes confirmadas nos Maven oficiais para Forge 1.20.1 (ver docs/RELATORIO_PORTABILIDADE.md).
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge:${jei_version}")
+    compileOnly fg.deobf("dev.emi:emi-forge:${emi_version}:api")
+    compileOnly fg.deobf("me.shedaniel:RoughlyEnoughItems-api-forge:${rei_version}")
+    compileOnly(fg.deobf("me.shedaniel:RoughlyEnoughItems-forge:${rei_version}")) {
+        transitive = false
+    }
+    // Dependencias transitivas do REI 12.x nao vem junto com fg.deobf(...).
+    compileOnly fg.deobf("dev.architectury:architectury-forge:${architectury_version}")
+    compileOnly "me.shedaniel.cloth:basic-math:${cloth_basic_math_version}"
+    compileOnly fg.deobf("maven.modrinth:nmoqTijg:${sophisticated_core_version}")
+    compileOnly fg.deobf("maven.modrinth:hMlaZH8f:${sophisticated_storage_version}")
+    compileOnly fg.deobf("maven.modrinth:TyCTlI4b:${sophisticated_backpacks_version}")
+    compileOnly fg.deobf("maven.modrinth:guitPqEi:${storagedrawers_version}")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -145,4 +180,9 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // Silencia avisos de anotacoes @Environment(EnvType.CLIENT) presentes em JARs de dependencias.
+    options.compilerArgs << '-Xlint:-classfile'
+    options.compilerArgs << '-nowarn'
 }
+
+

@@ -1,0 +1,491 @@
+package net.interplay.simplestoragemanager.world;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.interplay.simplestoragemanager.data.TerminalConnection;
+import net.interplay.simplestoragemanager.logic.InventoryFilterLogic;
+import net.interplay.simplestoragemanager.logic.InventoryOrganizerLogic;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Persistent terminal identities, connections, broken members and replacement notices. */
+public final class TerminalSavedData extends SavedData {
+    private static final String DATA_NAME = "simple_storage_manager_terminals";
+
+    private final Map<UUID, List<TerminalConnection>> connections = new HashMap<>();
+    private final Map<UUID, List<Notice>> notices = new HashMap<>();
+    private final Map<UUID, UUID> owners = new HashMap<>();
+    private final Set<UUID> lockedTerminals = new HashSet<>();
+    private final Map<UUID, String> customNames = new HashMap<>();
+    private final Map<UUID, InventoryFilterLogic.FilterConfig> filterConfigs = new HashMap<>();
+    private final Map<UUID, InventoryOrganizerLogic.OrganizeConfig> organizeConfigs = new HashMap<>();
+
+    public static TerminalSavedData get(ServerLevel level) {
+        ServerLevel overworld = level.getServer().getLevel(Level.OVERWORLD);
+        return (overworld == null ? level : overworld).getDataStorage()
+                .computeIfAbsent(TerminalSavedData::load, TerminalSavedData::new, DATA_NAME);
+    }
+
+    public synchronized List<TerminalConnection> connections(UUID terminalId) {
+        return List.copyOf(connections.getOrDefault(terminalId, List.of()));
+    }
+
+    public synchronized void putConnections(UUID terminalId, List<TerminalConnection> values) {
+        List<TerminalConnection> ordered = new ArrayList<>(values.size());
+        Set<UUID> identifiers = new HashSet<>();
+        for (int i = 0; i < values.size(); i++) {
+            TerminalConnection connection = values.get(i);
+            UUID identifier = connection.connectionId();
+            while (!identifiers.add(identifier)) {
+                identifier = UUID.randomUUID();
+            }
+            ordered.add(connection.withIdentity(identifier, i));
+        }
+        connections.put(terminalId, ordered);
+        pruneFilterConfigs(connectionIds(ordered));
+        setDirty();
+    }
+
+    private static java.util.Set<UUID> connectionIds(List<TerminalConnection> connections) {
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (TerminalConnection connection : connections) {
+            ids.add(connection.connectionId());
+        }
+        return ids;
+    }
+
+    private void pruneFilterConfigs(java.util.Set<UUID> activeConnectionIds) {
+        // Filter and organize configs are keyed by connection UUID globally, so prune by active ids
+        // across all terminals to avoid keeping configs for connections that no longer exist.
+        boolean changed = false;
+        for (var connectionId : new java.util.ArrayList<>(filterConfigs.keySet())) {
+            if (!activeConnectionIds.contains(connectionId)) {
+                filterConfigs.remove(connectionId);
+                changed = true;
+            }
+        }
+        for (var connectionId : new java.util.ArrayList<>(organizeConfigs.keySet())) {
+            if (!activeConnectionIds.contains(connectionId)) {
+                organizeConfigs.remove(connectionId);
+                changed = true;
+            }
+        }
+        if (changed) {
+            setDirty();
+        }
+    }
+
+    public synchronized UUID owner(UUID terminalId) {
+        return owners.get(terminalId);
+    }
+
+    public synchronized boolean isLocked(UUID terminalId) {
+        return lockedTerminals.contains(terminalId);
+    }
+
+    public synchronized void setLocked(UUID terminalId, boolean locked) {
+        boolean changed = locked ? lockedTerminals.add(terminalId) : lockedTerminals.remove(terminalId);
+        if (changed) setDirty();
+    }
+
+    public synchronized boolean claimOwner(UUID terminalId, UUID playerId) {
+        UUID owner = owners.get(terminalId);
+        if (owner != null) return owner.equals(playerId);
+        owners.put(terminalId, playerId);
+        setDirty();
+        return true;
+    }
+
+    public synchronized boolean isConnectedToOtherTerminal(ServerLevel level, UUID terminalId,
+                                                            TerminalConnection candidate) {
+        Set<BlockPos> candidateMembers = Set.copyOf(candidate.members());
+        for (Map.Entry<UUID, List<TerminalConnection>> entry : connections.entrySet()) {
+            if (entry.getKey().equals(terminalId)) continue;
+            for (TerminalConnection existing : entry.getValue()) {
+                if (!existing.dimension().equals(candidate.dimension())) continue;
+                for (BlockPos member : existing.members()) {
+                    if (!candidateMembers.contains(member) || existing.brokenMembers().contains(member)
+                            || !level.isLoaded(member) || !matchesCurrentBlock(level, existing, member)
+                            || !hasItemHandler(level, member, existing.side())) {
+                        continue;
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Forge 1.20.1 exposes item handlers on block entities instead of a block capability registry. */
+    private static boolean hasItemHandler(ServerLevel level, BlockPos pos, Direction side) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        return blockEntity != null
+                && blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).isPresent();
+    }
+
+    public static boolean matchesCurrentBlock(ServerLevel level, TerminalConnection connection, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        var expected = connection.memberBlockIds().get(pos);
+        if (expected == null) return true;
+        BlockState current = level.getBlockState(pos);
+        return expected.equals(BuiltInRegistries.BLOCK.getKey(current.getBlock()));
+    }
+
+    public synchronized void markBroken(ResourceKey<Level> dimension, BlockPos pos) {
+        boolean changed = false;
+        for (Map.Entry<UUID, List<TerminalConnection>> entry : connections.entrySet()) {
+            List<TerminalConnection> updated = new ArrayList<>();
+            for (TerminalConnection connection : entry.getValue()) {
+                if (connection.containsBlock(dimension, pos)
+                        && (!connection.brokenMembers().contains(pos) || connection.brokenAtMillis() == 0L)) {
+                    connection = connection.withBrokenMember(pos);
+                    changed = true;
+                }
+                updated.add(connection);
+            }
+            entry.setValue(updated);
+        }
+        if (changed) {
+            setDirty();
+        }
+    }
+
+    public synchronized void addNotice(UUID terminalId, ResourceKey<Level> dimension, BlockPos pos) {
+        addNotice(terminalId, dimension, pos, 0, 9);
+    }
+
+    public synchronized void addNotice(UUID terminalId, ResourceKey<Level> dimension, BlockPos pos,
+                                        int sectionIndex, int slotCount) {
+        List<Notice> terminalNotices = notices.computeIfAbsent(terminalId, ignored -> new ArrayList<>());
+        Notice notice = new Notice(dimension, pos.immutable(), sectionIndex, slotCount);
+        if (terminalNotices.stream().noneMatch(existing -> existing.sameLocation(notice))) {
+            terminalNotices.add(notice);
+            setDirty();
+        }
+    }
+
+    public synchronized List<Notice> notices(UUID terminalId) {
+        return List.copyOf(notices.getOrDefault(terminalId, List.of()));
+    }
+
+    public synchronized void dismissNotice(UUID terminalId, ResourceKey<Level> dimension, BlockPos pos) {
+        List<Notice> terminalNotices = notices.get(terminalId);
+        if (terminalNotices != null && terminalNotices.removeIf(notice -> notice.dimension().equals(dimension)
+                && notice.pos().equals(pos))) {
+            setDirty();
+        }
+    }
+
+    /** Presentation-only custom title for one terminal connection; null when the inventory keeps its own name. */
+    public synchronized String customName(UUID connectionId) {
+        return customNames.get(connectionId);
+    }
+
+    public synchronized void putCustomName(UUID connectionId, String name) {
+        customNames.put(connectionId, name);
+        setDirty();
+    }
+
+    public synchronized void clearCustomName(UUID connectionId) {
+        if (customNames.remove(connectionId) != null) {
+            setDirty();
+        }
+    }
+
+    public synchronized InventoryFilterLogic.FilterConfig getFilterConfig(UUID connectionId) {
+        return filterConfigs.get(connectionId);
+    }
+
+    public synchronized void putFilterConfig(UUID connectionId, InventoryFilterLogic.FilterConfig config) {
+        filterConfigs.put(connectionId, config);
+        setDirty();
+    }
+
+    public synchronized InventoryOrganizerLogic.OrganizeConfig getOrganizeConfig(UUID connectionId) {
+        return organizeConfigs.getOrDefault(connectionId,
+                InventoryOrganizerLogic.defaultConfig(InventoryOrganizerLogic.OrganizeOption.NAME));
+    }
+
+    public synchronized void putOrganizeConfig(UUID connectionId,
+                                               InventoryOrganizerLogic.OrganizeConfig config) {
+        organizeConfigs.put(connectionId, config);
+        setDirty();
+    }
+
+    public static TerminalSavedData load(CompoundTag tag) {
+        TerminalSavedData data = new TerminalSavedData();
+        ListTag terminalList = tag.getList("Terminals", Tag.TAG_COMPOUND);
+        for (int i = 0; i < terminalList.size(); i++) {
+            CompoundTag terminalTag = terminalList.getCompound(i);
+            if (!terminalTag.hasUUID("Id")) {
+                continue;
+            }
+            UUID id = terminalTag.getUUID("Id");
+            if (terminalTag.hasUUID("Owner")) {
+                data.owners.put(id, terminalTag.getUUID("Owner"));
+            }
+            if (terminalTag.getBoolean("Locked")) {
+                data.lockedTerminals.add(id);
+            }
+            List<TerminalConnection> terminalConnections = new ArrayList<>();
+            ListTag connectionList = terminalTag.getList("Connections", Tag.TAG_COMPOUND);
+            Set<UUID> connectionIds = new HashSet<>();
+            boolean migratedConnections = false;
+            for (int j = 0; j < connectionList.size(); j++) {
+                CompoundTag connectionTag = connectionList.getCompound(j);
+                ResourceKey<Level> dimension = dimension(connectionTag.getString("Dimension"));
+                BlockPos anchor = BlockPos.of(connectionTag.getLong("Anchor"));
+                Direction side = connectionTag.getInt("Side") < 0 ? null : Direction.from3DDataValue(connectionTag.getInt("Side"));
+                List<BlockPos> members = new ArrayList<>();
+                ListTag memberList = connectionTag.getList("Members", Tag.TAG_LONG);
+                for (int k = 0; k < memberList.size(); k++) {
+                    members.add(BlockPos.of(((net.minecraft.nbt.LongTag) memberList.get(k)).getAsLong()));
+                }
+                java.util.Set<BlockPos> broken = new java.util.HashSet<>();
+                ListTag brokenList = connectionTag.getList("Broken", Tag.TAG_LONG);
+                for (int k = 0; k < brokenList.size(); k++) {
+                    broken.add(BlockPos.of(((net.minecraft.nbt.LongTag) brokenList.get(k)).getAsLong()));
+                }
+                Map<BlockPos, ResourceLocation> memberBlockIds = new HashMap<>();
+                ListTag blockIdList = connectionTag.getList("BlockIds", Tag.TAG_COMPOUND);
+                for (int k = 0; k < blockIdList.size(); k++) {
+                    CompoundTag blockIdTag = blockIdList.getCompound(k);
+                    memberBlockIds.put(BlockPos.of(blockIdTag.getLong("Pos")),
+                            resourceLocation(blockIdTag.getString("Id")));
+                }
+                int slotCount = connectionTag.contains("SlotCount") ? connectionTag.getInt("SlotCount") : 9;
+                long brokenAtMillis = connectionTag.contains("BrokenAt")
+                        ? connectionTag.getLong("BrokenAt")
+                        : (broken.isEmpty() ? 0L : System.currentTimeMillis());
+                UUID connectionId = connectionTag.hasUUID("ConnectionId")
+                        ? connectionTag.getUUID("ConnectionId")
+                        : legacyConnectionId(id, dimension, anchor, side, j);
+                migratedConnections |= !connectionTag.hasUUID("ConnectionId")
+                        || !connectionTag.contains("Order") || !connectionTag.contains("ImplementationKind")
+                        || connectionTag.contains("Order") && connectionTag.getInt("Order") != j
+                        || !connectionTag.contains("BlockId") && memberBlockIds.containsKey(anchor);
+                int collision = 0;
+                while (!connectionIds.add(connectionId)) {
+                    connectionId = legacyConnectionId(id, dimension, anchor, side, j + ++collision);
+                    migratedConnections = true;
+                }
+                ResourceLocation blockId = connectionTag.contains("BlockId")
+                        ? resourceLocation(connectionTag.getString("BlockId"))
+                        : memberBlockIds.get(anchor);
+                TerminalConnection.ImplementationKind implementationKind =
+                        implementationKind(connectionTag.getString("ImplementationKind"));
+                terminalConnections.add(new TerminalConnection(dimension, anchor, side, members, broken, slotCount,
+                        memberBlockIds, brokenAtMillis, connectionId,
+                        connectionTag.contains("Order") ? connectionTag.getInt("Order") : j,
+                        blockId, implementationKind));
+            }
+            terminalConnections.sort(java.util.Comparator.comparingInt(TerminalConnection::order));
+            for (int order = 0; order < terminalConnections.size(); order++) {
+                terminalConnections.set(order, terminalConnections.get(order).withIdentity(
+                        terminalConnections.get(order).connectionId(), order));
+            }
+            data.connections.put(id, terminalConnections);
+            if (migratedConnections) data.setDirty();
+
+            List<Notice> terminalNotices = new ArrayList<>();
+            ListTag noticeList = terminalTag.getList("Notices", Tag.TAG_COMPOUND);
+            for (int j = 0; j < noticeList.size(); j++) {
+                CompoundTag noticeTag = noticeList.getCompound(j);
+                terminalNotices.add(new Notice(dimension(noticeTag.getString("Dimension")),
+                        BlockPos.of(noticeTag.getLong("Pos")),
+                        noticeTag.contains("SectionIndex") ? noticeTag.getInt("SectionIndex") : 0,
+                        noticeTag.contains("SlotCount") ? noticeTag.getInt("SlotCount") : 9));
+            }
+            if (!terminalNotices.isEmpty()) {
+                data.notices.put(id, terminalNotices);
+            }
+        }
+        ListTag customNameList = tag.getList("CustomNames", Tag.TAG_COMPOUND);
+        for (int i = 0; i < customNameList.size(); i++) {
+            CompoundTag customNameTag = customNameList.getCompound(i);
+            UUID customNameConnectionId = customNameTag.hasUUID("ConnectionId")
+                    ? customNameTag.getUUID("ConnectionId") : UUID.randomUUID();
+            String customName = customNameTag.contains("Name") ? customNameTag.getString("Name") : "";
+            if (!customName.isEmpty()) {
+                data.customNames.put(customNameConnectionId, customName);
+            }
+        }
+        ListTag filterConfigList = tag.getList("FilterConfigs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < filterConfigList.size(); i++) {
+            CompoundTag filterConfigTag = filterConfigList.getCompound(i);
+            UUID connectionId = filterConfigTag.hasUUID("ConnectionId")
+                    ? filterConfigTag.getUUID("ConnectionId") : null;
+            if (connectionId != null && filterConfigTag.contains("Mode")) {
+                data.filterConfigs.put(connectionId,
+                        InventoryFilterLogic.fromTag(filterConfigTag));
+            }
+        }
+        ListTag organizeConfigList = tag.getList("OrganizeConfigs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < organizeConfigList.size(); i++) {
+            CompoundTag organizeConfigTag = organizeConfigList.getCompound(i);
+            UUID connectionId = organizeConfigTag.hasUUID("ConnectionId")
+                    ? organizeConfigTag.getUUID("ConnectionId") : null;
+            if (connectionId != null && organizeConfigTag.contains("Option")) {
+                int option = organizeConfigTag.getInt("Option");
+                boolean ascending = organizeConfigTag.getBoolean("Ascending");
+                boolean organized = organizeConfigTag.getBoolean("Organized");
+                InventoryOrganizerLogic.OrganizeOption opt;
+                try {
+                    opt = InventoryOrganizerLogic.OrganizeOption.values()[option];
+                } catch (Exception ignored) {
+                    opt = InventoryOrganizerLogic.OrganizeOption.NAME;
+                }
+                data.organizeConfigs.put(connectionId,
+                        new InventoryOrganizerLogic.OrganizeConfig(opt, ascending, organized));
+            }
+        }
+        return data;
+    }
+
+    @Override
+    public synchronized CompoundTag save(CompoundTag tag) {
+        ListTag terminalList = new ListTag();
+        Set<UUID> terminalIds = new HashSet<>(connections.keySet());
+        terminalIds.addAll(notices.keySet());
+        terminalIds.addAll(owners.keySet());
+        terminalIds.addAll(lockedTerminals);
+        for (UUID id : terminalIds) {
+            CompoundTag terminalTag = new CompoundTag();
+            terminalTag.putUUID("Id", id);
+            UUID owner = owners.get(id);
+            if (owner != null) terminalTag.putUUID("Owner", owner);
+            if (lockedTerminals.contains(id)) terminalTag.putBoolean("Locked", true);
+            ListTag connectionList = new ListTag();
+            for (TerminalConnection connection : connections.getOrDefault(id, List.of())) {
+                CompoundTag connectionTag = new CompoundTag();
+                connectionTag.putString("Dimension", connection.dimension().location().toString());
+                connectionTag.putLong("Anchor", connection.pos().asLong());
+                connectionTag.putInt("Side", connection.side() == null ? -1 : connection.side().get3DDataValue());
+                connectionTag.putUUID("ConnectionId", connection.connectionId());
+                connectionTag.putInt("Order", connection.order());
+                if (connection.blockId() != null) {
+                    connectionTag.putString("BlockId", connection.blockId().toString());
+                }
+                connectionTag.putString("ImplementationKind", connection.implementationKind().name());
+                ListTag memberList = new ListTag();
+                connection.members().forEach(member -> memberList.add(net.minecraft.nbt.LongTag.valueOf(member.asLong())));
+                connectionTag.put("Members", memberList);
+                ListTag brokenList = new ListTag();
+                connection.brokenMembers().forEach(member -> brokenList.add(net.minecraft.nbt.LongTag.valueOf(member.asLong())));
+                connectionTag.put("Broken", brokenList);
+                if (connection.brokenAtMillis() > 0) {
+                    connectionTag.putLong("BrokenAt", connection.brokenAtMillis());
+                }
+                ListTag blockIdList = new ListTag();
+                connection.memberBlockIds().forEach((member, blockId) -> {
+                    CompoundTag blockIdTag = new CompoundTag();
+                    blockIdTag.putLong("Pos", member.asLong());
+                    blockIdTag.putString("Id", blockId.toString());
+                    blockIdList.add(blockIdTag);
+                });
+                connectionTag.put("BlockIds", blockIdList);
+                connectionTag.putInt("SlotCount", connection.lastSlotCount());
+                connectionList.add(connectionTag);
+            }
+            terminalTag.put("Connections", connectionList);
+            ListTag noticeList = new ListTag();
+            for (Notice notice : notices.getOrDefault(id, List.of())) {
+                CompoundTag noticeTag = new CompoundTag();
+                noticeTag.putString("Dimension", notice.dimension().location().toString());
+                noticeTag.putLong("Pos", notice.pos().asLong());
+                noticeTag.putInt("SectionIndex", notice.sectionIndex());
+                noticeTag.putInt("SlotCount", notice.slotCount());
+                noticeList.add(noticeTag);
+            }
+            terminalTag.put("Notices", noticeList);
+            terminalList.add(terminalTag);
+        }
+        ListTag customNameList = new ListTag();
+        for (Map.Entry<UUID, String> entry : customNames.entrySet()) {
+            CompoundTag customNameTag = new CompoundTag();
+            customNameTag.putUUID("ConnectionId", entry.getKey());
+            customNameTag.putString("Name", entry.getValue() == null ? "" : entry.getValue());
+            customNameList.add(customNameTag);
+        }
+        tag.put("CustomNames", customNameList);
+
+        ListTag filterConfigList = new ListTag();
+        for (Map.Entry<UUID, InventoryFilterLogic.FilterConfig> entry : filterConfigs.entrySet()) {
+            CompoundTag filterConfigTag = new CompoundTag();
+            filterConfigTag.putUUID("ConnectionId", entry.getKey());
+            filterConfigTag.merge(InventoryFilterLogic.toTag(entry.getValue()));
+            filterConfigList.add(filterConfigTag);
+        }
+        tag.put("FilterConfigs", filterConfigList);
+
+        ListTag organizeConfigList = new ListTag();
+        for (Map.Entry<UUID, InventoryOrganizerLogic.OrganizeConfig> entry : organizeConfigs.entrySet()) {
+            CompoundTag organizeConfigTag = new CompoundTag();
+            organizeConfigTag.putUUID("ConnectionId", entry.getKey());
+            organizeConfigTag.putInt("Option", entry.getValue().option().ordinal());
+            organizeConfigTag.putBoolean("Ascending", entry.getValue().ascending());
+            organizeConfigTag.putBoolean("Organized", entry.getValue().organized());
+            organizeConfigList.add(organizeConfigTag);
+        }
+        tag.put("OrganizeConfigs", organizeConfigList);
+
+        tag.put("Terminals", terminalList);
+        return tag;
+    }
+
+    /** {@code ResourceLocation#parse} is replaced by the validating 1.20.1 constructor. */
+    private static ResourceLocation resourceLocation(String value) {
+        return new ResourceLocation(value);
+    }
+
+    private static ResourceKey<Level> dimension(String value) {
+        ResourceLocation location = resourceLocation(value.isEmpty() ? "minecraft:overworld" : value);
+        return ResourceKey.create(Registries.DIMENSION, location);
+    }
+
+    private static UUID legacyConnectionId(UUID terminalId, ResourceKey<Level> dimension,
+                                           BlockPos anchor, Direction side, int index) {
+        String identity = terminalId + "|" + dimension.location() + "|" + anchor.asLong() + "|"
+                + (side == null ? -1 : side.get3DDataValue()) + "|" + index;
+        return UUID.nameUUIDFromBytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static TerminalConnection.ImplementationKind implementationKind(String value) {
+        try {
+            return TerminalConnection.ImplementationKind.valueOf(value);
+        } catch (IllegalArgumentException | NullPointerException ignored) {
+            return TerminalConnection.ImplementationKind.UNKNOWN;
+        }
+    }
+
+    public record Notice(ResourceKey<Level> dimension, BlockPos pos, int sectionIndex, int slotCount) {
+        public Notice {
+            pos = pos.immutable();
+            sectionIndex = Math.max(0, sectionIndex);
+            slotCount = Math.max(9, slotCount);
+        }
+
+        public boolean sameLocation(Notice other) {
+            return other != null && dimension.equals(other.dimension) && pos.equals(other.pos);
+        }
+    }
+}

@@ -15,7 +15,7 @@
 
 A Minecraft mod that lets you access your storage from anywhere, without walking back and forth to your chests.
 
-> **Status:** This mod is under active development. It is available for **NeoForge** and now also for **Fabric**; support for **Forge** is planned for future versions.
+> **Status:** This mod is still in active development and is currently available for **NeoForge**, **Fabric** and **Forge**. Support for other Minecraft versions is still in progress.
 
 ## Available versions
 
@@ -23,6 +23,7 @@ A Minecraft mod that lets you access your storage from anywhere, without walking
 |---|---|---|---|
 | NeoForge | 1.21.1 | v1.2.1 | `NeoForge/1.21.1` |
 | Fabric | 1.21.8 | v1.0.0 | `Fabric/1.21.8` |
+| Forge | 1.20.1 | v1.0.0 | `Forge/1.20.1` |
 
 ## Features
 
