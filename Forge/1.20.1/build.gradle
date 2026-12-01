@@ -113,17 +113,6 @@ dependencies {
     compileOnly fg.deobf("maven.modrinth:hMlaZH8f:${sophisticated_storage_version}")
     compileOnly fg.deobf("maven.modrinth:TyCTlI4b:${sophisticated_backpacks_version}")
     compileOnly fg.deobf("maven.modrinth:guitPqEi:${storagedrawers_version}")
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-    testLogging {
-        events 'passed', 'failed', 'skipped'
-        exceptionFormat = 'full'
-    }
 }
 
 tasks.named('processResources', ProcessResources).configure {

@@ -13,7 +13,7 @@ Este documento substitui o antigo `docs/Portabilidade.md` (planejamento pré-imp
 
 A portabilidade está **concluída e validada**, tanto no ambiente de desenvolvimento (`runClient` / `runServer`) quanto em um modpack real com os mods de terceiros instalados.
 
-- `.\gradlew.bat clean build test --rerun-tasks --no-daemon` — **BUILD SUCCESSFUL**; **34 testes JUnit aprovados** em 5 classes (execução forçada, sem cache).
+- `.\gradlew.bat clean build --rerun-tasks --no-daemon` — **BUILD SUCCESSFUL** (execução forçada, sem cache). Os testes JUnit foram removidos posteriormente a pedido; a validação em jogo abaixo permanece como registro.
 - `.\gradlew.bat genIntellijRuns --no-daemon` — **BUILD SUCCESSFUL**; 4 configurações em `.idea/runConfigurations/` (`runClient`, `runServer`, `runData`, `runGameTestServer`). Nenhum resíduo em `.run/`.
 - `runClient` — jogo abriu e foi executado até o menu principal, sem `FATAL`, sem erro de mixin e sem dependência faltando.
 - `runServer` — servidor dedicado iniciou: `Done (12.722s)!`. Nenhuma classe de cliente foi carregada no servidor; o crash antigo por `LocalPlayer` foi eliminado com o isolamento dos efeitos S→C em `ClientPacketHandlers`.
@@ -43,7 +43,6 @@ Testes manuais realizados no `runClient` e no modpack:
 ## Arquivos e estrutura
 
 - **88 arquivos Java** em `src/main/java` (72 do original + 16 auxiliares das divisões de classes grandes).
-- **5 arquivos de teste** em `src/test/java` (34 testes).
 - `build.gradle`, `gradle.properties`, `settings.gradle`, `src/main/resources/**` (assets, `pack.mcmeta` 15, `mods.toml`, 5 recipes no formato 1.20.1), `.idea/runConfigurations/*.xml`.
 - Divisão das classes grandes:
   - `StorageManagerGUIMenu` + `MenuConnectionLogic` , `MenuTransferLogic` , `MenuShiftDragLogic` , `MenuCraftingLogic` , `MenuInsertionLogic` , `MenuOrganizationLogic` .
