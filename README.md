@@ -19,11 +19,12 @@ A Minecraft mod that lets you access your storage from anywhere, without walking
 
 ## Available versions
 
-| Loader | Minecraft | Mod version | Source |
-|---|---|---|---|
-| NeoForge | 1.21.1 | v1.2.1 | `NeoForge/1.21.1` |
-| Fabric | 1.21.8 | v1.0.0 | `Fabric/1.21.8` |
-| Forge | 1.20.1 | v1.0.0 | `Forge/1.20.1` |
+| Loader | Minecraft | Mod version |
+|---|---|---|
+| NeoForge | 1.21.1 | v1.2.1 |
+|  | 1.21.11 | v1.0.0 |
+| Fabric | 1.21.8 | v1.0.0 |
+| Forge | 1.20.1 | v1.0.0 |
 
 ## Features
 

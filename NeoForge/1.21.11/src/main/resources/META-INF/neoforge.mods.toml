@@ -1,25 +1,50 @@
 modLoader="javafml"
-loaderVersion="[TODO,)"
-license="TODO"
+loaderVersion="[4,)"
+license="MIT"
 
 [[mods]]
 modId="simplestoragemanager"
-version="TODO"
+version="${mod_version}"
 displayName="Simple Storage Manager"
+logoFile="assets/simplestoragemanager/textures/mod_logo.png"
 displayURL=""
-credits="Created using Codex and Github Copilot."
+credits="Created using the help of a bunch of AI agents."
 authors="InterPlay"
+description="A Minecraft mod that lets you access your storage from anywhere, without having to walk back and forth to your chests."
+
+# Start of user code block mod configuration
+# End of user code block mod configuration
 
 [[dependencies.simplestoragemanager]]
     modId="neoforge"
     type="required"
-    versionRange="[TODO,)"
+    versionRange="[21.11.48,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.simplestoragemanager]]
     modId="minecraft"
     type="required"
-    versionRange="[TODO]"
+    versionRange="[1.21.11]"
     ordering="AFTER"
     side="BOTH"
+
+# Roughly Enough Items (REI) is an optional soft dependency: the mod works without it.
+# The recipe transfer and stack provider integration is only loaded when REI is actually installed.
+[[dependencies.simplestoragemanager]]
+    modId="roughlyenoughitems"
+    type="optional"
+    versionRange="[21.11.816,)"
+    ordering="AFTER"
+    side="CLIENT"
+
+
+# Start of user code block dependencies configuration
+# End of user code block dependencies configuration
+# Just Enough Items (JEI) is an optional soft dependency: the mod works without it.
+[[dependencies.simplestoragemanager]]
+    modId="jei"
+    type="optional"
+    versionRange="[27.48.0.106,)"
+    ordering="AFTER"
+    side="CLIENT"

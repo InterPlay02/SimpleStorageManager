@@ -1,0 +1,8 @@
+{
+  "pack": {
+    "pack_format": 75,
+    "min_format": 75,
+    "max_format": 75,
+    "description": "A Minecraft mod that lets you access your storage from anywhere, without having to walk back and forth to your chests."
+  }
+}
