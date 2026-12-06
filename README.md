@@ -17,15 +17,6 @@ A Minecraft mod that lets you access your storage from anywhere, without walking
 
 > **Status:** This mod is still under active development and is currently available for **NeoForge**, **Fabric** and **Forge**. Support for other Minecraft versions is still in progress.
 
-## Available versions
-
-| Loader | Minecraft | Mod version |
-|---|---|---|
-| NeoForge | 1.21.1 | v1.2.1 |
-|  | 1.21.11 | v1.0.0 |
-| Fabric | 1.21.8 | v1.0.0 |
-| Forge | 1.20.1 | v1.0.0 |
-
 ## Features
 
 - **Connect chests and other inventories:** Link chests, barrels, and inventories from other mods to a single terminal, then open that terminal to see and manage everything in one place.
@@ -50,6 +41,15 @@ The mod includes compatibility with the following mods:
 - **EMI:** Browse stored items from the recipe viewer.
 - **JEI:** Browse stored items from the recipe viewer.
 - **REI:** Browse stored items from the recipe viewer.
+
+## Available versions
+
+| Loader | Minecraft | Mod version |
+|---|---|---|
+| NeoForge | 1.21.1 | v1.2.1 |
+|  | 1.21.11 | v1.0.0 |
+| Fabric | 1.21.8 | v1.0.0 |
+| Forge | 1.20.1 | v1.0.0 |
 
 ## License
 
