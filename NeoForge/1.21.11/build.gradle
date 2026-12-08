@@ -83,19 +83,21 @@ repositories {
 }
 
 dependencies {
-    // Compatibilidades destinadas a esta versao (somente as cinco abaixo):
+    // Compatibilidades destinadas a esta versão:
     // JEI, REI, Storage Drawers, Sophisticated Storage e Sophisticated Backpacks.
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}"
-    // JAR completo do REI e necessario para DefaultCustomShapedDisplay (receita isSpecial()).
+    // JAR completo do REI e necessário para DefaultCustomShapedDisplay.
     compileOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}") {
         transitive = false
     }
-    // ID de build NeoForge: a versao textual 1.21.11-20.0.1 tambem publica um JAR Fabric.
     compileOnly "maven.modrinth:guitPqEi:${storagedrawers_version}"
     compileOnly "maven.modrinth:hMlaZH8f:${sophisticated_storage_version}"
     compileOnly "maven.modrinth:TyCTlI4b:${sophisticated_backpacks_version}"
     compileOnly "maven.modrinth:nmoqTijg:${sophisticated_core_version}"
+    compileOnly("maven.modrinth:legendary-tooltips:${legendarytooltips_version}") {
+        transitive = false
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -109,7 +111,14 @@ tasks.named('processResources', ProcessResources).configure {
             mod_license            : mod_license,
             mod_version            : mod_version,
             mod_authors            : mod_authors,
-            mod_description        : mod_description
+            mod_description        : mod_description,
+            jei_version_range      : jei_version,
+            rei_version_range      : rei_version,
+            storagedrawers_version_range : storagedrawers_range,
+            sophisticated_storage_version_range : sophisticated_storage_range,
+            sophisticated_backpacks_version_range : sophisticated_backpacks_range,
+            sophisticated_core_version_range : sophisticated_core_range,
+            legendarytooltips_version_range : legendarytooltips_range
     ]
     inputs.properties replaceProperties
 

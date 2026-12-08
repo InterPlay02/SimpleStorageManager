@@ -39,7 +39,7 @@ A portabilidade do código, dos recursos e dos dados está **implementada, compi
 - ✅ **Persistência:** `TerminalSavedData` UUID/dono/conexões+ordem/membros/avisos/nomes/cadeado/filtros/organização; `screen.simplestoragemanager.*`; `data.*`; `CustomNames`/`OrganizeConfigs`/`Notices`; `SavedDataType`; `CompoundTag` optional/legacy; `DataComponents` **não NBT**; `terminal_id`,`advanced`,`dimension_selection`,`CONTAINER`.
 - ✅ **Rede:** 16 payloads; `CustomPacketPayload`, `STREAM_CODEC`, `Type`, `enqueueWork`, `ClientPacketDistributor`, `playToServer`, `playToClient`, `guistate_update`, `RegisterPayloadHandlersEvent`, `RegisterClientPayloadHandlersEvent`, `ClientPacketHandlers`; servidor autoridade; chunks não carregados; snapshots + `operationSequence`; `appliedOperationSequence`, `appliedShiftPreviewRequestId`, `shiftDragCommitPending`; S→C isolado cliente; sem `@OnlyIn` no SSM. `Correção 01/02/08/15`. 
 - ✅ **Mods de armazenamento:** Sophisticated Storage/Backpacks + Storage Drawers funcionando; inserção/extração; `insertItemOnlyToSlot`; slot clicado; ordem física estável; débito diferença; slot virtual 0 oculto; capability `Capabilities.Item`; `hasChunk`; `Correção 15`; sem `@OnlyIn`. 
-- ✅ **Recipe viewers:** JEI/REI; `R`, `U`, `[+]`; `RecipeViewerPriority` REI>JEI; não workstation; `isSpecial`; stacks limpos; `TerminalHoverHit`. (REI causa FPS; sem instrumentação; **NPE REI `ci_msg` separado** `Correção 13`.)
+- ✅ **Recipe viewers:** JEI/REI; `R`, `U`, `[+]`; `RecipeViewerPriority` REI>JEI; não workstation; `isSpecial`; stacks limpos; `TerminalHoverHit`. (REI causa perda de FPS; sem instrumentação; **NPE REI `ci_msg` separado** `Correção 13`.)
 - ✅ **Texturas:** SMALL/BIG; botões 10×10 full-reduzida; cadeado; alerta; fechar; checkbox; scroller; `dimensional_upgrade_gui`; `bg/bg_highlighted`; `slot/organizer/filter`; `RenderPipelines.GUI_TEXTURED`; order `x,y,u,v,w,h,uW,vH,texW,texH`; `Correção 03/05/09`. 
 - ✅ **Cores/textos:** `0xFF404040`/`ARGB.opaque`, `0xFFFFFFFF`, `0xFF000000`, `0xFFFF5555`, `0xFFFB8F13`, `0xFF808080`, `0xFFD0D0D0`, `0xFFFF9B45`, `0xFFB5FFBC`, `0xE015120F`,`0xE01B4D27`; `EditBox.setTextColor(0xFFFFFFFF)`,`setTextColorUneditable(0xFFFFFFFF)`; `selection_hint`; `dimension_selector.*`; `en_us`/`pt_br`. `drawString` ARGB alpha≠0; `fill` ARGB. `Correção 04/09`. 
 - ✅ **Dropdown:** filtro/organizar; 10px; `SECTION_MENU_OFFSET_X/Y=10`; `ClientTooltipPositioner` 1.21.11; `screenWidth/Height`; `sectionMenuX/Y`; `sectionMenuOptionAt`; `Correção 14`. 
@@ -224,7 +224,7 @@ Todas `compileOnly`, **nenhuma empacotada no JAR**, **opcionais** em `neoforge.m
 **Correção 02:**
 - Segundo `runClient` falhava com `Duplicate clientbound handler registration for payload simplestoragemanager:guistate_update`.
 - `guistate_update` (`MenuStateUpdateMessage`) estava com handler cliente registrado duas vezes em `ClientPacketHandlers.register`.
-- Removida a chamada `event.register(MenuStateUpdateMessage.TYPE, ...)` duplicada; só `guistate_update` bidirecional com **um** handler cliente. Build ok; reexecutar `runClient`.
+- Removida a chamada `event.register(MenuStateUpdateMessage.TYPE, ...)` duplicada; só `guistate_update` bidirecional com **um** handler cliente.
 
 **Correção 03:**
 - Botões sem textura: cadeado, fechar aviso verde, alerta de inventário desconectado e checkboxes do upgrade dimensional.
@@ -245,27 +245,26 @@ Todas `compileOnly`, **nenhuma empacotada no JAR**, **opcionais** em `neoforge.m
 **Correção 07:**
 - Mesmo glitch persiste após Correção 06.
 - Adicionada instrumentação diagnóstica temporária solicitada em `ScreenViewState.applyView`, `applyConnectionStatus`, `ScreenDragPreview.applyShiftDragPreview`, `finishItemDrag`, `sendShiftDragCommit`, `cancelPendingShiftDrag`, `clearRemotePreview`, `publishVisualPreview`, `clearVisualPreview`; loga `operationSequence`, `pendingOperationSequence`, `lastAppliedOperationSequence`, `nextOperationSequence`, `appliedShiftPreviewRequestId`, `latestShiftPreviewRequestId`, `playerSlots`, `visibleSlots`, tamanhos `remoteItems/remotePreviewItems/playerPreviewItems/visualRemotePreviewItems/visualPlayerPreviewItems`, `itemDrag*`, `shiftDragCommitPending`.
-- `compileJava` ok.
 
 **Correção 08:**
 - Log mostrava `applyView ENTER op=0 pending=1` → `RETURN stale`: `ScreenViewState.applyView` rejeitava `payload.operationSequence() < pendingOperationSequence`, `pendingOperationSequence` ficava 1 e bloqueava shift-click; prévia visual não limpava.
-- `applyView` só rejeita stale por `operationSequence < lastAppliedOperationSequence`; reset `pendingOperationSequence=0` em snapshot não-operação; confirmação real (`pending>0 && op>=pending && !playerSlots.isEmpty`) continua aplicando `playerSlots`, zerando pending e `clearRemotePreview`; double buffering `remote*`→`visual*` mantido. `compileJava` ok.
+- `applyView` só rejeita stale por `operationSequence < lastAppliedOperationSequence`; reset `pendingOperationSequence=0` em snapshot não-operação; confirmação real (`pending>0 && op>=pending && !playerSlots.isEmpty`) continua aplicando `playerSlots`, zerando pending e `clearRemotePreview`; double buffering `remote*`→`visual*` mantido.
 
 **Correção 09:**
 - `screen.simplestoragemanager.dimension_selector.selection_hint` invisível na GUI Dimensional Infinity Upgrade (nível 2).
-- `DimensionalUpgradeSelectionScreen` desenhava com `0x404040` (alpha=0 em 1.21.11 `drawString`); agora `0xFF000000` preto opaco. Chave existe `en_us`/`pt_br`, §5.7. `compileJava` ok.
+- `DimensionalUpgradeSelectionScreen` desenhava com `0x404040` (alpha=0 em 1.21.11 `drawString`); agora `0xFF000000` preto opaco. Chave existe `en_us`/`pt_br`, §5.7.
 
 **Correção 10:**
-- Removida instrumentação diagnóstica temporária de `ScreenViewState`/`ScreenDragPreview`; `compileJava` ok. Correção 08 permanece. Inserção/extração/GUI confirmados pelo usuário.
+- Removida instrumentação diagnóstica temporária de `ScreenViewState`/`ScreenDragPreview`. Correção 08 permanece. Inserção/extração/GUI confirmados pelo usuário.
 - Aviso `main WARN Advanced terminal features are not available in this environment` aparece no output Gradle/IDE **antes** do `latest.log`, mas **não** está no `latest.log`, não está no código-fonte/assets/`.run`, não está nos sources NeoForge 21.11.48 nem em binários do workspace; o mod não usa `LOGGER.warn`. Não afirmado corrigido.
 
 **Correção 11:**
 - `@OnlyIn` warning `roughlyenoughitems` (`OnlyInWarningsHandler`, `ModLoadingIssue.warning`, sem `FATAL`; `latest.log` sem crash e sem `OnlyIn` no nosso mod).
-- Adicionado `systemProperty 'neoforge.warnings.onlyin.hide', 'true'` em `build.gradle` runs (NeoForge `HIDE_WARNING_SCREEN=Boolean.getBoolean(...)`), sem alterar REI/versões. `LOGGER.error` de REI pode aparecer, mas sem tela de warning. `compileJava` ok.
+- Adicionado `systemProperty 'neoforge.warnings.onlyin.hide', 'true'` em `build.gradle` runs (NeoForge `HIDE_WARNING_SCREEN=Boolean.getBoolean(...)`), sem alterar REI/versões. `LOGGER.error` de REI pode aparecer, mas sem tela de warning.
 
 **Correção 12:**
 - `@OnlyIn` warning é emitido pelo NeoForge ao escanear `@OnlyIn` em `roughlyenoughitems`, não pelo Simple Storage Manager; nosso `@OnlyIn(Dist.CLIENT)` removido e `@EventBusSubscriber(value=Dist.CLIENT)` usado.
-- Não é possível remover `@OnlyIn` das classes de REI sem editar o JAR/fonte REI; aviso `ModLoadingIssue.warning` non-fatal, não `FATAL`. `neoforge.warnings.onlyin.hide` **removido** (não suprimir). `compileJava` ok. Se há `FATAL`, enviar crash report.
+- Não é possível remover `@OnlyIn` das classes de REI sem editar o JAR/fonte REI; aviso `ModLoadingIssue.warning` non-fatal, não `FATAL`. `neoforge.warnings.onlyin.hide` **removido** (não suprimir).
 
 **Correção 13:**
 - NPE `roughlyenoughitems:ci_msg`, `Cannot read field "player" because "client" is null`, `me.shedaniel.rei.RoughlyEnoughItemsCoreClient.onInitializeClient:244`, `architectury`, NetworkRegistry; sem frames `net.interplay.simplestoragemanager`.
@@ -274,9 +273,37 @@ Todas `compileOnly`, **nenhuma empacotada no JAR**, **opcionais** em `neoforge.m
 **Correção 14:**
 - Dropdown do botão de filtro e do botão de auto-organizar aparecendo no canto superior esquerdo.
 - `ClientTooltipPositioner` 1.21.11 `(screenWidth,screenHeight,mouseX,mouseY,tooltipWidth,tooltipHeight)->Vector2ic`; `sectionMenuPositioner` usava `leftPos/topPos` como `guiLeft/guiTop`, levando `x/y=4`.
-- Usa `screenWidth/screenHeight` para clamp; `sectionMenuX=clickX+SECTION_MENU_OFFSET_X(10)`, `sectionMenuY=clickY+SECTION_MENU_OFFSET_Y(10)`. `compileJava` ok.
+- Usa `screenWidth/screenHeight` para clamp; `sectionMenuX=clickX+SECTION_MENU_OFFSET_X(10)`, `sectionMenuY=clickY+SECTION_MENU_OFFSET_Y(10)`.
 
 **Correção 15:**
 - Bug shift-click extração em inventários de mods (Sophisticated Storage/Backpacks, Storage Drawers; não vanilla): após 1 stack, shift-click inserção/extração bloqueado até clique normal ou scroll. Shift-click+drag ok.
 - `ScreenInputHandling.mouseClicked`: removido `if (pendingOperationSequence > 0 && button==0 && hasShiftDown) return true;`. `pendingOperationSequence` não bloqueia novo shift-click.
-- `ScreenViewState.applyView` confirmação `pendingOperationSequence=0` e `clearRemotePreview` permanece; shift-click+drag/shiftDragCommit inalterado. Shift-click extração `shiftRemoval`/`remoteDragShift`/`shiftOperation` inalterado; Sophisticated `insertItemOnlyToSlot`, Storage Drawers `IDrawer/IDrawerGroup`, `MenuInsertionLogic`, `menu.lastOperationSequence`, `applyView` independentes. `compileJava` ok; `runClient` validado pelo usuário.
+- `ScreenViewState.applyView` confirmação `pendingOperationSequence=0` e `clearRemotePreview` permanece; shift-click+drag/shiftDragCommit inalterado. Shift-click extração `shiftRemoval`/`remoteDragShift`/`shiftOperation` inalterado; Sophisticated `insertItemOnlyToSlot`, Storage Drawers `IDrawer/IDrawerGroup`, `MenuInsertionLogic`, `menu.lastOperationSequence`, `applyView` independentes.
+
+**Correção 16:**
+- Dropdown filtro/organização não recebia aparência do Legendary Tooltips.
+- Causa: tooltip sem `ItemStack`; `LegendaryTooltips.onTooltipColorEvent` usa `getIcebergTooltipStack()`/stack para escolher frame, e `TooltipDecor.drawBorder` retorna em `STANDARD_BORDER` quando stack vazio.
+- `ScreenSectionMenus.renderSectionMenu`: trocado `setTooltipForNextFrame(font, rendered, sectionMenuPositioner, mouseX, mouseY, false)` por `setComponentTooltipForNextFrame(font, lines, sectionMenuX-12, sectionMenuY+12, menu.terminalStack())` — caminho padrão `setTooltipForNextFrameInternal`/`renderTooltipInternal`, `DefaultTooltipPositioner`, `tooltipStack` do terminal. Sem cores/bordas próprias, sem API/referência/runtime dependency/compileOnly de Legendary Tooltips; mod funciona sem ele.
+
+**Correção 17:**
+- Botões X/lock/alerta/fechar aviso verde/organizar/filtro e dropdown não recebiam aparência do Legendary Tooltips; itens em inventários conectados já recebiam.
+- Causa confirmada no JAR `maven.modrinth:legendary-tooltips:1.6.0`: `GuiGraphicsMixin` intercepta `renderTooltipInternal` e `getIcebergTooltipStack()`/`TooltipDecor.drawBorder` decide frame; tooltips sem `ItemStack` caem em `STANDARD_BORDER`.
+- Todas essas tooltips passaram a `GuiGraphics.setComponentTooltipForNextFrame(font, Component/List<Component>, x,y, menu.terminalStack())`; dropdown em `ScreenSectionMenus` também. Sem cores/bordas próprias; configuração do jogador preservada.
+- `build.gradle` + `gradle.properties`: `compileOnly("maven.modrinth:legendary-tooltips:1.6.0") { transitive=false }`, somente compilação; nenhuma classe no JAR e nenhuma referência runtime no código.
+
+**Correção 18:**
+- Tooltip do alerta de inventário desconectado aparecia em uma linha longa.
+- `StorageManagerGUIScreen.render`: texto `screen.simplestoragemanager.unavailable_tooltip` agora quebrado com `font.split(source, 180)` (largura do original 1.21.1), linhas convertidas para `Component` preservando estilo e enviadas por `setComponentTooltipForNextFrame(..., menu.terminalStack())`; Legendary Tooltips continua recebendo o stack. Outros botões inalterados.
+
+**Correção 19:**
+- Dependência compileOnly do Legendary Tooltips era fixa em 1.6.0; alterada para range `[1.6.0,1.7.0)` em `gradle.properties`/`build.gradle`.
+- `dependencies --configuration compileClasspath`: `maven.modrinth:legendary-tooltips:[1.6.0,1.7.0) -> 1.6.3`; segue compileOnly, não empacotado.
+
+**Correção 20:**
+- Dependências opcionais passaram a declarar ranges de compatibilidade em runtime: REI `[21.11.816,22.0.0)`, JEI `[27.48.0.106,)`, Storage Drawers `[20.0.1,)`, Sophisticated Storage `[1.5.102,)`, Backpacks `[3.26.3,)`, Core `[1.5.2,)`, Legendary Tooltips `[1.6.0,1.7.0)`.
+- `build.gradle` expande as propriedades `*_version_range`; `neoforge.mods.toml` contém 7 dependências opcionais com ranges. JEI/REI também usam ranges no compile classpath.
+- Modrinth Maven não suporta dynamic versions de forma confiável no Gradle 9 (metadata com build IDs e versões `+`; falha "no versions available"), então compileOnly de Modrinth/Legendary Tooltips permanece na baseline testada.
+
+**Correção 21:**
+- Tooltip do botão de cadeado (estado, descrição com Shift e dica de Shift) aparecia em linha longa.
+- `StorageManagerGUIScreen`: textos quebrados com `font.split(..., 180)` via `appendWrappedTooltipLines(...)`, mesma regra do alerta; `setComponentTooltipForNextFrame(..., tooltipStack)` preserva Legendary Tooltips. Outros botões inalterados.

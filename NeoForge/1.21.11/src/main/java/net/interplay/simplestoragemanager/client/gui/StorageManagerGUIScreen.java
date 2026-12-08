@@ -256,44 +256,51 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
         if (sectionMenuOpen) {
             renderSectionMenu(graphics, mouseX, mouseY, sectionMenuSourceButton);
         }
+        ItemStack tooltipStack = menu.terminalStack();
         if (!sectionMenuOpen && isPointInside(variant.cross(), TerminalScreenLayout.BUTTON_SIZE, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(font, Component.translatable("gui.simplestoragemanager.storage_manager_gui.clear_crafting"),
-                    mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font,
+                    List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.clear_crafting")),
+                    mouseX, mouseY, tooltipStack);
         } else if (isPointInside(variant.lockButton(), TerminalScreenLayout.LOCK_BUTTON_SIZE, mouseX, mouseY)) {
-            List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
+            List<Component> lines = new ArrayList<>();
             String stateKey = view.locked() ? "screen.simplestoragemanager.inventory_lock.disable"
                     : "screen.simplestoragemanager.inventory_lock.enable";
-            lines.addAll(font.split(Component.translatable(stateKey).withStyle(ChatFormatting.WHITE), 180));
+            appendWrappedTooltipLines(lines, font,
+                    Component.translatable(stateKey).withStyle(ChatFormatting.WHITE), 180);
             if (minecraft.hasShiftDown()) {
                 String descriptionKey = view.locked() ? "screen.simplestoragemanager.inventory_lock.disabled_description"
                         : "screen.simplestoragemanager.inventory_lock.enabled_description";
-                lines.addAll(font.split(Component.translatable(descriptionKey).withStyle(ChatFormatting.GRAY), 180));
+                appendWrappedTooltipLines(lines, font,
+                        Component.translatable(descriptionKey).withStyle(ChatFormatting.GRAY), 180);
             } else {
-                lines.addAll(font.split(Component.translatable("screen.simplestoragemanager.inventory_lock.shift_hint")
-                        .withStyle(ChatFormatting.GRAY), 180));
+                appendWrappedTooltipLines(lines, font,
+                        Component.translatable("screen.simplestoragemanager.inventory_lock.shift_hint")
+                                .withStyle(ChatFormatting.GRAY), 180);
             }
-            graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY, tooltipStack);
         } else if (!sectionMenuOpen && hoveredOrganizeSection >= 0 && view.advanced()) {
-            graphics.setTooltipForNextFrame(font,
-                    Component.translatable("gui.simplestoragemanager.storage_manager_gui.organize_inventory"),
-                    mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font,
+                    List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.organize_inventory")),
+                    mouseX, mouseY, tooltipStack);
         } else if (!sectionMenuOpen && hoveredFilterSection >= 0 && view.advanced()) {
             if (isFilterEditing(hoveredFilterSection)) {
-                graphics.setTooltipForNextFrame(font,
-                        Component.translatable("gui.simplestoragemanager.storage_manager_gui.close_inventory_filter"),
-                        mouseX, mouseY);
+                graphics.setComponentTooltipForNextFrame(font,
+                        List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.close_inventory_filter")),
+                        mouseX, mouseY, tooltipStack);
             } else {
-                graphics.setTooltipForNextFrame(font,
-                        Component.translatable("gui.simplestoragemanager.storage_manager_gui.open_inventory_filter"),
-                        mouseX, mouseY);
+                graphics.setComponentTooltipForNextFrame(font,
+                        List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.open_inventory_filter")),
+                        mouseX, mouseY, tooltipStack);
             }
         } else if (hoveredNoticeDismiss) {
-            graphics.setTooltipForNextFrame(font, Component.translatable("screen.simplestoragemanager.dismiss_notice"),
-                    mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font,
+                    List.of(Component.translatable("screen.simplestoragemanager.dismiss_notice")),
+                    mouseX, mouseY, tooltipStack);
         } else if (hoveredUnavailableIcon) {
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(
+            List<Component> lines = new ArrayList<>();
+            appendWrappedTooltipLines(lines, font,
                     Component.translatable("screen.simplestoragemanager.unavailable_tooltip"), 180);
-            graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY, tooltipStack);
         } else if (hoveredRemote != null && !hoveredRemote.stack().isEmpty()) {
             graphics.setTooltipForNextFrame(font, hoveredRemote.stack(), mouseX, mouseY);
         } else {
@@ -303,6 +310,19 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
             }
         }
     }
+
+    private static void appendWrappedTooltipLines(List<Component> out, net.minecraft.client.gui.Font font,
+                                                  Component source, int maxWidth) {
+        for (net.minecraft.util.FormattedCharSequence line : font.split(source, maxWidth)) {
+            StringBuilder text = new StringBuilder();
+            line.accept((index, style, codePoint) -> {
+                text.appendCodePoint(codePoint);
+                return true;
+            });
+            out.add(Component.literal(text.toString()).withStyle(source.getStyle()));
+        }
+    }
+
     public void applyShiftDragPreview(TerminalShiftDragPreviewPayload payload)  { ScreenDragPreview.applyShiftDragPreview(this, payload); }
 
     @Override

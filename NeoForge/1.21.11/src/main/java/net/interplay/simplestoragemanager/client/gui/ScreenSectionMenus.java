@@ -381,12 +381,12 @@ List<MutableComponent> lines = new ArrayList<>();
             lines.add(menuLine);
             widest = Math.max(widest, font.width(menuLine));
         }
-        List<net.minecraft.util.FormattedCharSequence> rendered = new ArrayList<>();
-        int menuWidth = Math.max(1, widest + 4);
-        for (MutableComponent line : lines) {
-            rendered.addAll(font.split(line, menuWidth));
-        }
-        graphics.setTooltipForNextFrame(font, rendered, screen.sectionMenuPositioner, mouseX, mouseY, false);
+        // Use the standard Minecraft tooltip path (with the terminal ItemStack) so client-side
+        // tooltip mods such as Legendary Tooltips can treat this exactly like a normal tooltip.
+        // DefaultTooltipPositioner adds (+12, -12); compensate so the menu still opens 10 px
+        // below/right of the clicked filter/organize button.
+        graphics.setComponentTooltipForNextFrame(font, lines, screen.sectionMenuX - 12,
+                screen.sectionMenuY + 12, screen.menu().terminalStack());
     }
 
     static boolean handleSectionMenuClick(StorageManagerGUIScreen screen, double mouseX, double mouseY, int button, int sourceButton) {

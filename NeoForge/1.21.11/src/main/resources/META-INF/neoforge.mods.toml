@@ -34,7 +34,7 @@ description="A Minecraft mod that lets you access your storage from anywhere, wi
 [[dependencies.simplestoragemanager]]
     modId="roughlyenoughitems"
     type="optional"
-    versionRange="[21.11.816,)"
+    versionRange="${rei_version_range}"
     ordering="AFTER"
     side="CLIENT"
 
@@ -45,6 +45,41 @@ description="A Minecraft mod that lets you access your storage from anywhere, wi
 [[dependencies.simplestoragemanager]]
     modId="jei"
     type="optional"
-    versionRange="[27.48.0.106,)"
+    versionRange="${jei_version_range}"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.simplestoragemanager]]
+    modId="storagedrawers"
+    type="optional"
+    versionRange="${storagedrawers_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.simplestoragemanager]]
+    modId="sophisticatedstorage"
+    type="optional"
+    versionRange="${sophisticated_storage_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.simplestoragemanager]]
+    modId="sophisticatedbackpacks"
+    type="optional"
+    versionRange="${sophisticated_backpacks_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.simplestoragemanager]]
+    modId="sophisticatedcore"
+    type="optional"
+    versionRange="${sophisticated_core_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.simplestoragemanager]]
+    modId="legendarytooltips"
+    type="optional"
+    versionRange="${legendarytooltips_version_range}"
     ordering="AFTER"
     side="CLIENT"
