@@ -80,11 +80,6 @@ repositories {
     }
 }
 
-// O Maven da Modrinth publica maven-metadata.xml com o ID do projeto como artifactId
-// (ex.: nmoqTijg em vez de sophisticated-core). Por isso as dependências usam o ID: assim
-// o Gradle consegue resolver os ranges declarados em gradle.properties. Os ranges são
-// limitados à linha 1.21.1 para não selecionar builds de outras versões do Minecraft.
-//
 // O Storage Drawers tem vários arquivos com o mesmo número de versão (Forge/NeoForge), então
 // o range é mantido, mas ancorado no ID do build NeoForge usado para compilar.
 configurations.configureEach {

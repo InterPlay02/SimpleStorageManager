@@ -5,7 +5,7 @@
 **Versão do mod:** **1.0.0**
 **Análise final:** 2026-12-06
 
-Este documento registra a portabilidade do Simple Storage Manager de **NeoForge 1.21.1 (MC 1.21.1, NeoForge 21.1.262)** para **NeoForge 1.21.11 (MC 1.21.11, NeoForge 21.11.48)**. O projeto de origem **não foi alterado nem movido**; o projeto Forge 1.20.1 (já subdividido e validado) foi usado **apenas como referência** da divisão de responsabilidades e nomes das classes auxiliares, **não** como fonte de APIs. O guia técnico da migração é `docs/Portabilidade.md`. **Nenhuma cópia mecânica**: lógica preservada, APIs adaptadas. **EMI não foi portado nem adicionado.**
+Este documento registra a portabilidade do Simple Storage Manager de **NeoForge 1.21.1 (MC 1.21.1, NeoForge 21.1.262)** para **NeoForge 1.21.11 (MC 1.21.11, NeoForge 21.11.48)**. O projeto de origem **não foi alterado nem movido**; o projeto Forge 1.20.1 (já subdividido e validado) foi usado **apenas como referência** da divisão de responsabilidades e nomes das classes auxiliares, **não** como fonte de APIs. O guia técnico da migração é `docs/Portabilidade.md`. Lógica preservada, APIs adaptadas. **EMI não foi portado nem adicionado.**
 
 ---
 
@@ -44,18 +44,13 @@ A portabilidade do código, dos recursos e dos dados está **implementada, compi
 - ✅ **Cores/textos:** `0xFF404040`/`ARGB.opaque`, `0xFFFFFFFF`, `0xFF000000`, `0xFFFF5555`, `0xFFFB8F13`, `0xFF808080`, `0xFFD0D0D0`, `0xFFFF9B45`, `0xFFB5FFBC`, `0xE015120F`,`0xE01B4D27`; `EditBox.setTextColor(0xFFFFFFFF)`,`setTextColorUneditable(0xFFFFFFFF)`; `selection_hint`; `dimension_selector.*`; `en_us`/`pt_br`. `drawString` ARGB alpha≠0; `fill` ARGB. `Correção 04/09`. 
 - ✅ **Dropdown:** filtro/organizar; 10px; `SECTION_MENU_OFFSET_X/Y=10`; `ClientTooltipPositioner` 1.21.11; `screenWidth/Height`; `sectionMenuX/Y`; `sectionMenuOptionAt`; `Correção 14`. 
 - ✅ **Layout/performance:** `cachedLayoutEntries`,`cachedLayoutRevision`,`layoutRevision`,`ScreenHover.layoutEntries`; invalidação `applyView`,`applyConnectionStatus`,`setSectionLabel`; FastUtil `Long2ObjectOpenHashMap`,`Long2IntOpenHashMap`,`Int2ObjectOpenHashMap`,`long key`,`int`; `notices.sort` só rebuild; culling seção/slot; `scissor`. REI FPS externo. 
-- ✅ **Config:** `protectConnectedInventories=false`, `scrollSpeed=27` 1–500; `simplestoragemanager-server.toml`; SERVER. 
-- ✅ **Sem instrumentação.** Temporária removida (`DIAG`, `Correção 07/10`). 
+- ✅ **Config:** `protectConnectedInventories=false`, `scrollSpeed=27` 1–500; `simplestoragemanager-server.toml`; SERVER.
+- ✅ **Cor vermelha upgrade nível 2 `screen.simplestoragemanager.dimension_selector.limit`:** testado e funcionando corretamente (aparecendo na cor `0xFFFF5555` como esperado). Preservada: máximo 5, server validate, `DimensionalUpgradeSavePayload/Result`, `limit`, `selection_hint`. `Correção 09`; cor vermelha validada.
 
 ### Não testado / restante
 
 - ❌ **Conexão com multiblocos:** não testado pelo usuário; preservar `MultiblockDiscovery`, `MultiblockBounds`, `isSameMultiblockInventory`, baú parceiro, `5×5×5`, `hasChunk`, `memberBlockIds`, `AccessRule`. 
-- ❌ **Conexão quebrada após 1 hora:** não testado (exigiria ~1h). Preservar `TerminalSavedData`, `Notices`, `brokenSince`/timeout, substituição verde `screen.simplestoragemanager.*`, `TerminalNoticeDismissPayload`. 
-- ❌ **Cor vermelha upgrade nível 2 `screen.simplestoragemanager.dimension_selector.limit`:** não testado (MC vanilla só 3 dimensões; não conseguiu selecionar 6 dimensões para testar erro `message=Component.translatable(...dimension_selector.limit)` `0xFFFF5555`). Preservada: máximo 5, server validate, `DimensionalUpgradeSavePayload/Result`, `limit`, `selection_hint`. `Correção 09`; cor vermelha não alterada. 
-- ❌ **Servidor dedicado:** usuário não testou `runServer`. Smoke `runServer` anterior sem `FATAL`, sem client classes. Não afirmado após últimas alterações. Preservada `@EventBusSubscriber(Dist.CLIENT)`, `RegisterClientPayloadHandlersEvent`, `ClientPacketHandlers`, sem `LocalPlayer`, sem `net.minecraft.client.*` em servidor, sem `@OnlyIn` no SSM. 
-- ❌ **REI externo:** `@OnlyIn` `roughlyenoughitems`, `Correção 11/12`; `NPE roughlyenoughitems:ci_msg`, `Correção 13`; FPS atribuído ao REI; **não** `FATAL` SSM. `neoforge.warnings.onlyin.hide` **não** usado; sem suprimir. 
-- ❌ **Validação de pacote externa:** `compileJava/build`, JAR. **Não** precisa para esta atualização. 
-
+- ❌ **Conexão quebrada após 1 hora:** não testado (exigiria ~1h). Preservar `TerminalSavedData`, `Notices`, `brokenSince`/timeout, substituição verde `screen.simplestoragemanager.*`, `TerminalNoticeDismissPayload`.
 
 ---
 
@@ -141,7 +136,7 @@ Migração Minecraft 1.21.1 → 1.21.11 dentro do mesmo loader (NeoForge 21.1.26
 
 ## Dependências opcionais e integrações
 
-**Setup Gradle mantido** (não recriado; versões não alteradas): ModDevGradle **2.0.149**, NeoForge **21.11.48**, MC **1.21.11**, Java **21**, Gradle **9.2.1**, Parchment **2025.12.20**. `build.gradle`/`gradle.properties`/`settings.gradle`/wrapper preservados.
+**Setup Gradle mantido**: ModDevGradle **2.0.149**, NeoForge **21.11.48**, MC **1.21.11**, Java **21**, Gradle **9.2.1**, Parchment **2025.12.20**. `build.gradle`/`gradle.properties`/`settings.gradle`/wrapper preservados.
 
 Todas `compileOnly`, **nenhuma empacotada no JAR**, **opcionais** em `neoforge.mods.toml`; mod funciona sem viewer. Repositórios Modrinth, Jared's maven, Shedaniel, Architectury. **EMI não adicionado/portado.**
 

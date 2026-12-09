@@ -46,7 +46,3 @@ description="A Minecraft mod that lets you access your storage from anywhere, wi
     versionRange="[16.0.799,)"
     ordering="AFTER"
     side="CLIENT"
-
-
-# Start of user code block dependencies configuration
-# End of user code block dependencies configuration
