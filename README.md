@@ -48,7 +48,7 @@ The mod includes compatibility with the following mods:
 |---|---|---|
 | NeoForge | 1.21.1 | v1.3.0 |
 |  | 1.21.11 | v1.0.1 |
-| Fabric | 1.21.8 | v1.0.0 |
+| Fabric | 1.21.8 | v1.1.0 |
 | Forge | 1.20.1 | v1.0.0 |
 
 ## License

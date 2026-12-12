@@ -4,7 +4,8 @@ Este arquivo registra a auditoria, o setup Fabric e o resultado da migração de
 O módulo NeoForge em `D:\Modding\SimpleStorageManager\NeoForge\1.21.1` não foi alterado.
 
 > **Nota:** este é um registro histórico da auditoria/migração. O estado atual do código
-> Fabric 1.21.8 está descrito em `docs/resumo.md`.
+> Fabric 1.21.8 está descrito em `docs/resumo.md`, e a subdivisão das classes da GUI em
+> `docs/Subdivisão-de-Classes.md`.
 
 ## Versões e compatibilidade (validadas contra o `fabric-example-mod` oficial da branch 1.21.8)
 
@@ -205,3 +206,68 @@ O `rootProject.name` é `SimpleStorageManager-Fabric-1.21.8`, distinto do projet
 - Config em JSON em vez de TOML; `scrollSpeed` é sincronizado explicitamente ao entrar no mundo.
 - Agrupamento de multiblocos usa identidade da entidade de bloco (storages Fabric não são garantidamente estáveis entre consultas).
 - `fabric.mod.json` declara `suggests` apenas para `roughlyenoughitems` e `storagedrawers`, com entrypoint `rei_client`.
+
+## Subdivisão das classes gigantes (v1.1.0)
+
+A versão `1.1.0` inclui a subdivisão das duas classes que concentravam quase toda a lógica da GUI:
+`StorageManagerGUIMenu.java` (~2669 linhas) e `StorageManagerGUIScreen.java` (~2038 linhas).
+Estado, construtores, tipos internos e wrappers permanecem nas classes originais; as regras
+foram distribuídas por responsabilidade. A divisão segue o padrão já adotado em
+`NeoForge/1.21.11`, com a lista completa de métodos em `docs/Subdivisão-de-Classes.md`.
+
+### Padrão adotado
+
+- Cada classe auxiliar é `final`, com construtor privado e métodos `static`.
+- O primeiro parâmetro de todo método auxiliar é o receptor: `StorageManagerGUIMenu menu`
+  ou `StorageManagerGUIScreen screen`.
+- Os corpos foram movidos literalmente, apenas qualificados (`menu.campo`, `screen.metodo(...)`,
+  `MenuX.metodo(menu, ...)`); nenhuma lógica foi reescrita.
+- Cada método movido deixou na classe original um wrapper que apenas delega — nenhum estado
+  foi duplicado; as 13 auxiliares não possuem campos.
+- Campos `protected` do Minecraft usados pelas auxiliares são expostos por acessores triviais
+  no screen: `menu()`, `mc()`, `font()`, `left()`, `top()`, `imageW()`, `imageH()`,
+  `titleComp()`, `titleX()`, `titleY()`.
+- Nos eventos de input, a auxiliar retorna `Boolean`; `null` significa que o wrapper deve
+  chamar o `super` correspondente — comportamento equivalente à implementação original.
+
+### `StorageManagerGUIMenu` — 6 auxiliares, 98 métodos movidos
+
+| Classe | Responsabilidade |
+|---|---|
+| `MenuConnectionLogic` | validação de conexões, montagem/envio da visão do servidor, status e rótulos de seções |
+| `MenuTransferLogic` | cliques e arrastes em slots remotos, registros de origem, cliques manuais e modo criativo |
+| `MenuShiftDragLogic` | planejamento e execução de shift-drag e cálculo de prévias |
+| `MenuCraftingLogic` | grade de craft, shift-click e devolução de itens ao jogador |
+| `MenuInsertionLogic` | inserção/extração em slots remotos e simulação de destinos |
+| `MenuOrganizationLogic` | renomeação, salvamento de filtros, organização e dispensa de avisos |
+
+### `StorageManagerGUIScreen` — 7 auxiliares, 85 métodos movidos
+
+| Classe | Responsabilidade |
+|---|---|
+| `ScreenViewState` | aplicação dos payloads de visão/status e invalidação do cache de layout |
+| `ScreenTitleEditing` | edição, medição, animação e desenho dos títulos de seção |
+| `ScreenSectionMenus` | menus de filtro/organização e dropdowns de seção |
+| `ScreenRemoteRendering` | fundo, seções, slots remotos, inventário, rótulos e culling do viewport |
+| `ScreenInputHandling` | mouse, teclado e scroll (com `null` para acionar o `super` no wrapper) |
+| `ScreenDragPreview` | arraste manual/shift-drag e prévias visual, do jogador e remota |
+| `ScreenHover` | hit-test de slots remotos/estáticos, avisos e contexto de hover |
+
+### Otimizações preservadas e verificação
+
+- **Cache de layout:** permanece no screen (`cachedLayoutEntries`, `cachedLayoutRevision`,
+  `layoutRevision`); a implementação está em `ScreenHover.layoutEntries()`, que ordena avisos
+  somente no miss e mantém os mesmos 3 pontos de invalidação em `ScreenViewState`.
+- **Mapas FastUtil:** as mesmas 8 instâncias permanecem no screen (`Long2ObjectOpenHashMap`,
+  `Long2IntOpenHashMap`, `Int2ObjectOpenHashMap`); nenhuma auxiliar cria mapas próprios nem
+  reconstrói estruturas ao receber o receptor.
+- **Culling:** mesmas fórmulas de viewport (`bottom > viewportTop && cursor < viewportBottom`
+  e `y + SLOT_SIZE > viewportTop && y < viewportBottom`) em `ScreenRemoteRendering.drawRemoteSections()`.
+- **Alocações:** contagens idênticas às da versão pré-refatora para `HashMap`, `ArrayList`,
+  `HashSet`, `LinkedHashSet`, mapas FastUtil, `List.copyOf`, `.copy()`, `.stream()`,
+  `Component.literal/translatable` e `new TerminalViewPayload`.
+- **Comparação com o estado pré-refator:** usando `HEAD` do Git como baseline, 131 métodos do
+  menu e 100 da tela foram comparados; só 10 corpos diferem, todos por motivos estruturais
+  (renome de variável local, realocação de `super` para o wrapper, sentinela de eventos e
+  remoção de duas variáveis locais não usadas em `charTyped`). Nenhuma otimização foi removida.
+- `gradlew clean build` conclui com sucesso e gera `build/libs/SimpleStorageManager-Fabric-1.21.8-v1.1.0.jar`.
