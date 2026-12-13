@@ -2,9 +2,12 @@ package net.interplay.simplestoragemanager.world.inventory;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.interplay.simplestoragemanager.access.AccessRule;
 import net.interplay.simplestoragemanager.access.ConnectionStatus;
 import net.interplay.simplestoragemanager.access.InventoryAdapter;
@@ -55,6 +58,39 @@ final class MenuConnectionLogic {
                 sections.add(new ServerSection(connection, resolution.status(), MenuConnectionLogic.effectiveLabel(menu, connection, fallback),
                         slotCount, MenuConnectionLogic.snapshotSlots(menu, adapter), MenuConnectionLogic.snapshotSlotLimits(menu, adapter), List.of()));
             }
+        } else if (menu.search.startsWith("@")) {
+            // Busca por mod: exibe os itens do mod indicado em "Resultados da Busca".
+            // O texto após "@" pode ser o identificador (namespace/mod id) ou o nome
+            // de exibição do mod; a comparação ignora maiúsculas e minúsculas.
+            String modTerm = menu.search.substring(1).trim();
+            List<SearchEntry> results = new ArrayList<>();
+            if (!modTerm.isBlank()) {
+                Map<String, String> modDisplayByNamespace = new HashMap<>();
+                for (ModContainer container : ModList.get().getSortedMods()) {
+                    String ns = container.getModId();
+                    String display = container.getModInfo() == null ? null : container.getModInfo().getDisplayName();
+                    if (ns != null) modDisplayByNamespace.put(ns, display);
+                }
+                for (TerminalConnection connection : connections) {
+                    InventoryAdapter.Resolution resolution = MenuConnectionLogic.resolve(menu, connection);
+                    statuses.put(connection, resolution.status());
+                    if (resolution.status() != ConnectionStatus.AVAILABLE || resolution.adapter() == null) continue;
+                    for (int slot = 0; slot < resolution.adapter().getSlots(); slot++) {
+                        ItemStack stack = resolution.adapter().handler().getStackInSlot(slot).copy();
+                        if (stack.isEmpty()) continue;
+                        // Específico NeoForge 1.21.1 (mappings Mojang): Item.builtInRegistryHolder().
+                        String ns = stack.getItem().builtInRegistryHolder().key().location().getNamespace();
+                        String display = ns == null ? null : modDisplayByNamespace.get(ns);
+                        if (StorageSearch.matchesMod(ns, display, modTerm)) {
+                            results.add(new SearchEntry(connection, slot, stack,
+                                    resolution.adapter().handler().getSlotLimit(slot)));
+                        }
+                    }
+                }
+            }
+            sections.add(new ServerSection(null, ConnectionStatus.AVAILABLE,
+                    Component.translatable("screen.simplestoragemanager.search_results"),
+                    results.size(), List.of(), List.of(), results));
         } else {
             Map<TerminalConnection, InventoryAdapter.Resolution> resolutions = new HashMap<>();
             for (TerminalConnection connection : connections) {

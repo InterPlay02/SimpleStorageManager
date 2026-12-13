@@ -1,0 +1,22 @@
+# External player configuration - PC-specific dev setup
+external-player.properties
+
+# Player profile configuration - external file for RunClient username/UUID
+player-profile.json
+
+# Run script - PC-specific dev configuration
+run.bat
+
+# Gradle build outputs
+/build/
+*.jar
+*.class
+
+# IDE specific files
+.idea/
+*.iws
+*.iml
+
+# OS specific
+.DS_Store
+Thumbs.db

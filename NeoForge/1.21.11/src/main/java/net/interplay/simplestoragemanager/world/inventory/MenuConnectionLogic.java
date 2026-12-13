@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.interplay.simplestoragemanager.access.AccessRule;
 import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
@@ -110,6 +111,39 @@ if (world.isClientSide() || !(entity instanceof ServerPlayer player)) return;
                 sections.add(new ServerSection(connection, resolution.status(), effectiveLabel(menu, connection, fallback),
                         slotCount, snapshotSlots(menu, adapter), snapshotSlotLimits(menu, adapter), List.of()));
             }
+        } else if (search.startsWith("@")) {
+            // Busca por mod: exibe os itens do mod indicado em "Resultados da Busca".
+            // O texto depois de "@" pode ser o identificador (namespace/mod id) ou o
+            // nome de exibicao do mod; a comparacao ignora maiusculas e minusculas.
+            String modTerm = search.substring(1).trim();
+            List<SearchEntry> results = new ArrayList<>();
+            if (!modTerm.isBlank()) {
+                Map<String, String> modDisplayByNamespace = new HashMap<>();
+                for (ModContainer container : ModList.get().getSortedMods()) {
+                    String ns = container.getModId();
+                    String display = container.getModInfo() == null ? null : container.getModInfo().getDisplayName();
+                    if (ns != null) modDisplayByNamespace.put(ns, display);
+                }
+                for (TerminalConnection connection : connections) {
+                    InventoryAdapter.Resolution resolution = resolve(menu, connection);
+                    statuses.put(connection, resolution.status());
+                    if (resolution.status() != ConnectionStatus.AVAILABLE || resolution.adapter() == null) continue;
+                    for (int slot = 0; slot < resolution.adapter().getSlots(); slot++) {
+                        ItemStack stack = resolution.adapter().handler().getStackInSlot(slot).copy();
+                        if (stack.isEmpty()) continue;
+                        // Específico NeoForge 1.21.11 (mappings Parchment): Item.builtInRegistryHolder().key().identifier().
+                        String ns = stack.getItem().builtInRegistryHolder().key().identifier().getNamespace();
+                        String display = ns == null ? null : modDisplayByNamespace.get(ns);
+                        if (StorageSearch.matchesMod(ns, display, modTerm)) {
+                            results.add(new SearchEntry(connection, slot, stack,
+                                    resolution.adapter().handler().getSlotLimit(slot)));
+                        }
+                    }
+                }
+            }
+            sections.add(new ServerSection(null, ConnectionStatus.AVAILABLE,
+                    Component.translatable("screen.simplestoragemanager.search_results"),
+                    results.size(), List.of(), List.of(), results));
         } else {
             List<SearchEntry> results = new ArrayList<>();
             for (TerminalConnection connection : connections) {

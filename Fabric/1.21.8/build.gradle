@@ -79,3 +79,24 @@ java {
     withSourcesJar()
 }
 
+// Configure RunClient client arguments based on external configuration.
+// The external-player.properties file is gitignored and not included in JAR export.
+// When the file exists, the runClient task will use the configured username/UUID.
+// When the file doesn't exist (JAR export),
+// the mod falls back to default "Player"/test UUID.
+def playerProps = new Properties()
+def propsFile = project.file("external-player.properties")
+def username = "Player"
+def uuid = "00000000-0000-0000-0000-000000000000"
+if (propsFile.exists()) {
+    propsFile.withReader { reader -> playerProps.load(reader) }
+    username = playerProps.getProperty("username", "Player")
+    uuid = playerProps.getProperty("uuid", "00000000-0000-0000-0000-000000000000")
+}
+
+// runClient is a JavaExec task; pass --username/--uuid as program arguments,
+// exactly like the Forge/NeoForge client configuration.
+tasks.named("runClient", JavaExec) { JavaExec execTask ->
+    execTask.args("--username", username, "--uuid", uuid)
+}
+

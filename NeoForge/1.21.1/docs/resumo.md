@@ -228,5 +228,3 @@ Foram criadas 7 classes auxiliares responsáveis pela lógica de tela e interfac
 - **ScreenInputHandling** — Delegação de inputs de mouse e teclado para as outras helpers.
 - **ScreenDragPreview** — Lógica de preview do item arrastado.
 - **ScreenHover** — Cache de entradas e hit-test de hover.
-
-Todos os métodos corporais são token-identicos ao baseline após normalização das qualificações (`menu.`/`screen.`). A auditoria de performance confirmou: não foram introduzidos novos loops por frame, novas alocações ou novos gargalos. O cache de layout, mapas FastUtil e culling continuam funcionando com o mesmo comportamento do antes da divisão. Build: `gradlew compileJava` e `gradlew build` ambos **BUILD SUCCESSFUL**.
