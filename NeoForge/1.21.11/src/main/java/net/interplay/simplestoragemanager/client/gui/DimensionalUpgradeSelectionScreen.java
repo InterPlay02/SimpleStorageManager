@@ -33,7 +33,7 @@ public final class DimensionalUpgradeSelectionScreen extends Screen {
     private static final int TEXT_X = 27;
     private static final int SCROLLER_X = LIST_RIGHT - 12;
     private static final int SCROLLER_SIZE = 15;
-    private static final int BUTTON_Y = 204;
+    private static final int BUTTON_Y = 209;
     private static final Identifier BACKGROUND = texture("dimensional_upgrade_gui.png");
     private static final Identifier ROW = texture("bg.png");
     private static final Identifier ROW_HIGHLIGHTED = texture("bg_highlighted.png");
@@ -138,7 +138,7 @@ public final class DimensionalUpgradeSelectionScreen extends Screen {
         for (int i = 0; i < hintLines.size(); i++) {
             net.minecraft.util.FormattedCharSequence line = hintLines.get(i);
             graphics.drawString(font, line, leftPos + centerX - font.width(line) / 2,
-                    topPos + hintY + i * font.lineHeight, 0xFF000000, false);
+                    topPos + hintY + i * font.lineHeight, 0xFF404040, false);
         }
 
         int maxScroll = maxScroll();

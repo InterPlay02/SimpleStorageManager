@@ -30,10 +30,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /** Terminal use, connection toggles and block-break tracking. */
 public final class TerminalInteractionEvents {
     private TerminalInteractionEvents() { }
+
+    /** Prevents a single click from opening the terminal more than once. */
+    private static final WeakHashMap<ServerPlayer, Long> LAST_OPEN_TICK = new WeakHashMap<>();
 
     public static void register() {
         UseBlockCallback.EVENT.register(TerminalInteractionEvents::rightClickBlock);
@@ -57,9 +61,9 @@ public final class TerminalInteractionEvents {
         if (!stack.is(SimplestoragemanagerModItems.STORAGE_MANAGER)) return InteractionResult.PASS;
 
         if (!player.isShiftKeyDown()) {
-            if (hasStorage(level, hit.getBlockPos(), side)) return InteractionResult.PASS;
-            if (!level.isClientSide) openTerminal((ServerPlayer) player, hand);
-            return InteractionResult.SUCCESS;
+            // Do not consume the click: the block must receive the normal interaction
+            // first. StorageManagerItem#useOn opens the terminal only if the block passed.
+            return InteractionResult.PASS;
         }
 
         // Shift-click always consumes the interaction, even when the connection fails.
@@ -156,6 +160,10 @@ public final class TerminalInteractionEvents {
     }
 
     public static void openTerminal(ServerPlayer player, InteractionHand hand) {
+        long tick = player.level().getGameTime();
+        Long last = LAST_OPEN_TICK.get(player);
+        if (last != null && last == tick) return;
+        LAST_OPEN_TICK.put(player, tick);
         ensureTerminalId(player, hand);
         // The hand is synced as an extra screen-opening byte: 0 = main hand, 1 = off hand.
         player.openMenu(new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<Byte>() {

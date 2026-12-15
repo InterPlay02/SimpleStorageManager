@@ -37,11 +37,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /** Handles terminal use, inventory connection toggles and block-break tracking. */
 @EventBusSubscriber(modid = SimplestoragemanagerMod.MODID, bus = EventBusSubscriber.Bus.FORGE)
 public final class TerminalInteractionEvents {
     private TerminalInteractionEvents() { }
+
+    /** Prevents a single click from opening the terminal more than once. */
+    private static final WeakHashMap<ServerPlayer, Long> LAST_OPEN_TICK = new WeakHashMap<>();
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -61,11 +65,9 @@ public final class TerminalInteractionEvents {
         Level level = event.getLevel();
         Direction side = event.getFace();
         if (!event.getEntity().isShiftKeyDown()) {
-            if (InventoryAdapter.itemHandlerAt(level, event.getPos(), side) == null) {
-                event.setCanceled(true);
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                if (!level.isClientSide && event.getEntity() instanceof ServerPlayer player) openTerminal(player, event.getHand());
-            }
+            // Let the block receive the right-click first. The terminal is opened from
+            // StorageManagerItem#useOn, which the interaction pipeline calls only when
+            // the block did not consume the interaction. Never cancel this event here.
             return;
         }
 
@@ -162,6 +164,10 @@ public final class TerminalInteractionEvents {
     }
 
     public static void openTerminal(ServerPlayer player, InteractionHand hand) {
+        long tick = player.level().getGameTime();
+        Long last = LAST_OPEN_TICK.get(player);
+        if (last != null && last == tick) return;
+        LAST_OPEN_TICK.put(player, tick);
         ensureTerminalId(player, hand);
         MenuProvider provider = new MenuProvider() {
             @Override public Component getDisplayName() {

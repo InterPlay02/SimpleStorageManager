@@ -46,10 +46,10 @@ The mod includes compatibility with the following mods:
 
 | Loader | Minecraft | Mod version |
 |---|---|---|
-| NeoForge | 1.21.1 | v1.3.1 |
-|  | 1.21.11 | v1.0.2 |
-| Fabric | 1.21.8 | v1.1.1 |
-| Forge | 1.20.1 | v1.0.1 |
+| NeoForge | 1.21.1 | v1.3.2 |
+|  | 1.21.11 | v1.0.3 |
+| Fabric | 1.21.8 | v1.1.2 |
+| Forge | 1.20.1 | v1.0.2 |
 
 ## License
 
