@@ -69,7 +69,8 @@ public final class TerminalInteractionEvents {
         // Shift-click always consumes the interaction, even when the connection fails.
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer serverPlayer = (ServerPlayer) player;
-        if (!hasStorage(level, hit.getBlockPos(), side)) {
+        boolean enderChest = InventoryAdapter.isEnderChest(level, hit.getBlockPos());
+        if (!enderChest && !hasStorage(level, hit.getBlockPos(), side)) {
             serverPlayer.sendSystemMessage(Component.translatable("message.simplestoragemanager.no_inventory"));
             return InteractionResult.SUCCESS;
         }
@@ -98,6 +99,16 @@ public final class TerminalInteractionEvents {
                     hit.getBlockPos().getX(), hit.getBlockPos().getY(), hit.getBlockPos().getZ()));
             refreshOpenMenu(serverPlayer);
             return InteractionResult.SUCCESS;
+        }
+
+        if (enderChest) {
+            for (TerminalConnection saved : connections) {
+                if (InventoryAdapter.isEnderChestConnection(saved)) {
+                    serverPlayer.sendSystemMessage(Component.translatable(
+                            "message.simplestoragemanager.ender_chest_already_connected"));
+                    return InteractionResult.SUCCESS;
+                }
+            }
         }
 
         MultiblockDiscovery.Result discovery = MultiblockDiscovery.discover(serverPlayer.level(), hit.getBlockPos(), side);

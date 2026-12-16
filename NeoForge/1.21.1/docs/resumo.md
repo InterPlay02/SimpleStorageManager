@@ -88,6 +88,8 @@ O proprietário é o UUID persistente do jogador que conecta o primeiro inventá
 
 O funcionamento atual de cada clique/arrasto contra inventários conectados, com foco nos cliques de mouse (esquerdo e direito) e em arrastos, com e sem shift, para inserção e extração.
 
+O baú do End vanilla é conectado com shift+clique como os demais inventários. Como o bloco não expõe capacidade de item, a conexão é marcada com `ImplementationKind.ENDER_CHEST` e persiste apenas dimensão, posição, lado e ID do bloco; os itens continuam no `PlayerEnderChestContainer` de cada jogador. `InventoryAdapter.resolve` usa o jogador que está visualizando o terminal, não o dono, e devolve um `InvWrapper` sobre o baú do End pessoal dele, de modo que inserções, extrações e arrastos afetam esse inventário. Se vários jogadores conectarem seus terminais ao mesmo baú físico com a proteção desativada, cada um vê somente os próprios itens; os avisos de rename, filtro e organização reconstróem a visualização de cada espectador para não misturar os inventários. Cada terminal aceita no máximo um baú do End, mesmo que seja em outra coordenada. As regras de propriedade não mudaram: quem não é dono pode ver o próprio baú do End, mas não pode modificá-lo pelo terminal.
+
 ## Comportamentos esperados para cada tipo de click
 
 1. Clique simples esquerdo (pegar, depositar, trocar).

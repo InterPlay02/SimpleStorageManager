@@ -139,7 +139,9 @@ final class MenuOrganizationLogic {
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 
@@ -157,7 +159,9 @@ final class MenuOrganizationLogic {
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 
@@ -174,7 +178,9 @@ final class MenuOrganizationLogic {
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 }

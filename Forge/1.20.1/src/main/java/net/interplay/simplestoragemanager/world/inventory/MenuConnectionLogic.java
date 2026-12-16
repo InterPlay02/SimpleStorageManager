@@ -209,7 +209,7 @@ final class MenuConnectionLogic {
             if (target != null) {
                 for (BlockPos member : connection.members()) {
                     if (InventoryAdapter.isChunkLoaded(target, member)
-                            && !hasItemHandler(target, member, connection.side())) {
+                            && !InventoryAdapter.hasStorage(target, member, connection.side(), connection)) {
                         current = current.withUnconfirmedMissingMember(member);
                     }
                 }
@@ -257,7 +257,7 @@ final class MenuConnectionLogic {
         if (target == null) return false;
         for (BlockPos broken : connection.brokenMembers()) {
             if (InventoryAdapter.isChunkLoaded(target, broken)
-                    && hasItemHandler(target, broken, connection.side())) {
+                    && InventoryAdapter.hasStorage(target, broken, connection.side(), connection)) {
                 return true;
             }
         }

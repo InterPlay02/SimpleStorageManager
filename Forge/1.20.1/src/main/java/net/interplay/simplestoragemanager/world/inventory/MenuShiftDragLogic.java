@@ -402,8 +402,9 @@ final class MenuShiftDragLogic {
         int slot = target.handlerSlot();
         int existingCount = existing.isEmpty() ? 0 : existing.getCount();
         int slotLimit = Math.max(0, handler.getSlotLimit(slot));
-        int ceiling = target.adapter().implementationKind()
+        int ceiling = (target.adapter().implementationKind()
                 == TerminalConnection.ImplementationKind.VANILLA_CONTAINER
+                || target.adapter().implementationKind() == TerminalConnection.ImplementationKind.ENDER_CHEST)
                 ? ShiftDragInsertionRules.vanillaTotalLimit(slotLimit, incoming.getMaxStackSize())
                 : ShiftDragInsertionRules.moddedTotalLimit(slotLimit, incoming.getMaxStackSize());
         int offeredCount = Math.max(0, ceiling - existingCount);
@@ -502,7 +503,8 @@ final class MenuShiftDragLogic {
         InventoryAdapter adapter = target.adapter();
         if (!MenuInsertionLogic.filterAllowsInsertion(menu, adapter.connection(), stack)) return 0;
         int slot = target.handlerSlot();
-        if (adapter.implementationKind() == TerminalConnection.ImplementationKind.VANILLA_CONTAINER) {
+        if (adapter.implementationKind() == TerminalConnection.ImplementationKind.VANILLA_CONTAINER
+                || adapter.implementationKind() == TerminalConnection.ImplementationKind.ENDER_CHEST) {
             int current = adapter.handler().getStackInSlot(slot).getCount();
             int limit = ShiftDragInsertionRules.vanillaTotalLimit(
                     adapter.handler().getSlotLimit(slot), stack.getMaxStackSize());

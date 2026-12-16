@@ -254,7 +254,7 @@ final class MenuConnectionLogic {
         if (target != null) {
         for (net.minecraft.core.BlockPos member : connection.members()) {
         if (InventoryAdapter.isChunkLoaded(target, member)
-        && InventoryAdapter.findStorage(target, member, connection.side()) == null) {
+        && !InventoryAdapter.hasStorage(target, member, connection.side(), connection)) {
         current = current.withUnconfirmedMissingMember(member);
         }
         }
@@ -297,7 +297,7 @@ final class MenuConnectionLogic {
         if (target == null) return false;
         for (net.minecraft.core.BlockPos broken : connection.brokenMembers()) {
         if (InventoryAdapter.isChunkLoaded(target, broken)
-        && InventoryAdapter.findStorage(target, broken, connection.side()) != null) {
+        && InventoryAdapter.hasStorage(target, broken, connection.side(), connection)) {
         return true;
         }
         }

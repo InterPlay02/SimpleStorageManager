@@ -262,8 +262,7 @@ List<TerminalConnection> original = data.connections(id);
             if (target != null) {
                 for (net.minecraft.core.BlockPos member : connection.members()) {
                     if (InventoryAdapter.isChunkLoaded(target, member)
-                            && target.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
-                            member, connection.side()) == null) {
+                            && !InventoryAdapter.hasStorage(target, member, connection.side(), connection)) {
                         current = current.withUnconfirmedMissingMember(member);
                     }
                 }
@@ -304,8 +303,7 @@ if (!connection.broken()) return false;
         if (target == null) return false;
         for (net.minecraft.core.BlockPos broken : connection.brokenMembers()) {
             if (InventoryAdapter.isChunkLoaded(target, broken)
-                    && target.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
-                    broken, connection.side()) != null) {
+                    && InventoryAdapter.hasStorage(target, broken, connection.side(), connection)) {
                 return true;
             }
         }

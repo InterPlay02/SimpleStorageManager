@@ -70,7 +70,8 @@ public final class TerminalInteractionEvents {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (level.isClientSide || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (level.getCapability(Capabilities.ItemHandler.BLOCK, event.getPos(), side) == null) {
+        boolean enderChest = InventoryAdapter.isEnderChest(level, event.getPos());
+        if (!enderChest && level.getCapability(Capabilities.ItemHandler.BLOCK, event.getPos(), side) == null) {
             player.sendSystemMessage(Component.translatable("message.simplestoragemanager.no_inventory"));
             return;
         }
@@ -101,6 +102,16 @@ public final class TerminalInteractionEvents {
                     event.getPos().getX(), event.getPos().getY(), event.getPos().getZ()));
             refreshOpenMenu(player);
             return;
+        }
+
+        if (enderChest) {
+            for (TerminalConnection saved : connections) {
+                if (InventoryAdapter.isEnderChestConnection(saved)) {
+                    player.sendSystemMessage(Component.translatable(
+                            "message.simplestoragemanager.ender_chest_already_connected"));
+                    return;
+                }
+            }
         }
 
         MultiblockDiscovery.Result discovery = MultiblockDiscovery.discover(player.serverLevel(), event.getPos(), side);

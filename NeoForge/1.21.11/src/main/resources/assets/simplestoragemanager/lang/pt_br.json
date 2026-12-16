@@ -19,6 +19,7 @@
   "message.simplestoragemanager.terminal_not_owner": "Bloqueado: Somente o proprietário do terminal pode alterar inventários conectados.",
   "message.simplestoragemanager.terminal_not_owner_connection": "Bloqueado: Somente o proprietário do terminal pode conectar ou desconectar inventários.",
   "message.simplestoragemanager.inventory_already_connected": "Bloqueado: Este inventário já está conectado a outro terminal.",
+  "message.simplestoragemanager.ender_chest_already_connected": "Bloqueado: Este terminal já possui um baú do end conectado.",
   "message.simplestoragemanager.shift_drag_preview_unavailable": "Não foi possível inserir. Operação cancelada.",
   "message.simplestoragemanager.organize_failed": "Não foi possível realizar a auto-organização.",
   "screen.simplestoragemanager.chunk_unloaded": "Chunk do inventário em %s não está carregada.",

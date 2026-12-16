@@ -157,7 +157,7 @@ public final class TerminalSavedData extends SavedData {
                 for (BlockPos member : existing.members()) {
                     if (!candidateMembers.contains(member) || existing.brokenMembers().contains(member)
                             || !level.isLoaded(member) || !matchesCurrentBlock(level, existing, member)
-                            || InventoryAdapter.findStorage(level, member, existing.side()) == null) {
+                            || !InventoryAdapter.hasStorage(level, member, existing.side(), existing)) {
                         continue;
                     }
                     return true;

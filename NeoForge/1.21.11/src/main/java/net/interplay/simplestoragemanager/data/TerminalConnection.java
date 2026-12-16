@@ -135,6 +135,7 @@ public record TerminalConnection(ResourceKey<Level> dimension, BlockPos pos, Dir
         VANILLA_CONTAINER,
         MODDED_HANDLER,
         SOPHISTICATED,
-        STORAGE_DRAWERS
+        STORAGE_DRAWERS,
+        ENDER_CHEST
     }
 }

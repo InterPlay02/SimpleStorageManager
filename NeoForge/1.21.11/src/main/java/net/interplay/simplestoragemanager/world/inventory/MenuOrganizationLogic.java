@@ -186,7 +186,9 @@ UUID id = terminalId;
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 
@@ -204,7 +206,9 @@ UUID id = terminalId;
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 
@@ -222,7 +226,9 @@ UUID id = terminalId;
             }
         }
         for (ServerPlayer viewer : viewers) {
-            MenuConnectionLogic.sendView(menu, viewer, false);
+            if (viewer.containerMenu instanceof StorageManagerGUIMenu viewerMenu) {
+                viewerMenu.refreshServerView();
+            }
         }
     }
 

@@ -19,6 +19,7 @@
   "message.simplestoragemanager.terminal_not_owner": "Blocked: Only the terminal owner can modify connected inventories.",
   "message.simplestoragemanager.terminal_not_owner_connection": "Blocked: Only the terminal owner can connect or disconnect inventories.",
   "message.simplestoragemanager.inventory_already_connected": "Blocked: This inventory is already connected to another terminal.",
+  "message.simplestoragemanager.ender_chest_already_connected": "Blocked: This terminal already has an Ender Chest connected.",
   "message.simplestoragemanager.shift_drag_preview_unavailable": "Insertion failed. Operation cancelled.",
   "message.simplestoragemanager.organize_failed": "Failed to auto-organize inventory.",
   "screen.simplestoragemanager.chunk_unloaded": "Chunk for inventory at %s is not loaded.",

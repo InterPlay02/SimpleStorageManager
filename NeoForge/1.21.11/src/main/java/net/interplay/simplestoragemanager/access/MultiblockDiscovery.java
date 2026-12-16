@@ -30,12 +30,30 @@ public final class MultiblockDiscovery {
         return discover(level, anchor, side, null);
     }
 
+    /** The vanilla Ender Chest has no block capability: its inventory belongs to the viewing player. */
+    public static boolean isEnderChest(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.EnderChestBlock;
+    }
+
+    public static TerminalConnection enderChestConnection(ServerLevel level, BlockPos anchor, Direction side) {
+        Map<BlockPos, Identifier> blockIds = Map.of(anchor.immutable(),
+                BuiltInRegistries.BLOCK.getKey(level.getBlockState(anchor).getBlock()));
+        return new TerminalConnection(level.dimension(), anchor, side, List.of(anchor.immutable()),
+                Set.of(), 27).withMemberBlockIds(blockIds)
+                .withImplementationKind(TerminalConnection.ImplementationKind.ENDER_CHEST);
+    }
+
     private static Result discover(ServerLevel level, BlockPos anchor, Direction side, Set<BlockPos> candidates) {
-        if (!level.isLoaded(anchor)
-                || level.getCapability(Capabilities.Item.BLOCK, anchor, side) == null) {
+        if (!level.isLoaded(anchor)) {
             return new Result(null, false);
         }
         BlockState state = level.getBlockState(anchor);
+        if (isEnderChest(state)) {
+            return new Result(enderChestConnection(level, anchor, side), false);
+        }
+        if (level.getCapability(Capabilities.Item.BLOCK, anchor, side) == null) {
+            return new Result(null, false);
+        }
         if (state.getBlock() instanceof ChestBlock) {
             return discoverChest(level, anchor, side, state, candidates);
         }

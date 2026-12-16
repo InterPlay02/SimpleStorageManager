@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.interplay.simplestoragemanager.access.InventoryAdapter;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
 import net.interplay.simplestoragemanager.logic.InventoryFilterLogic;
 import net.interplay.simplestoragemanager.logic.InventoryOrganizerLogic;
@@ -126,7 +127,7 @@ public final class TerminalSavedData extends SavedData {
                 for (BlockPos member : existing.members()) {
                     if (!candidateMembers.contains(member) || existing.brokenMembers().contains(member)
                             || !level.isLoaded(member) || !matchesCurrentBlock(level, existing, member)
-                            || level.getCapability(Capabilities.ItemHandler.BLOCK, member, existing.side()) == null) {
+                            || !InventoryAdapter.hasStorage(level, member, existing.side(), existing)) {
                         continue;
                     }
                     return true;

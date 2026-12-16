@@ -1,11 +1,13 @@
 package net.interplay.simplestoragemanager.access;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.Nameable;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -14,6 +16,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import net.neoforged.fml.ModList;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
 import net.interplay.simplestoragemanager.integration.StorageDrawersManualClicks;
@@ -35,6 +38,21 @@ public final class InventoryAdapter {
         this.displayName = displayName;
         this.implementationKind = implementationKind;
     }
+    public static boolean isEnderChestConnection(TerminalConnection connection) {
+        return connection.implementationKind() == ImplementationKind.ENDER_CHEST;
+    }
+
+    public static boolean isEnderChest(Level level, BlockPos pos) {
+        return level != null && level.isLoaded(pos)
+                && level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.EnderChestBlock;
+    }
+
+    /** Storage presence check that also understands player-owned Ender Chest connections. */
+    public static boolean hasStorage(Level level, BlockPos pos, Direction side, TerminalConnection connection) {
+        if (isEnderChestConnection(connection)) return isEnderChest(level, pos);
+        return level != null && level.getCapability(Capabilities.Item.BLOCK, pos, side) != null;
+    }
+
     public static Resolution resolve(ServerLevel level, TerminalConnection connection, Player player, AccessRule accessRule) {
         if (level == null || !level.dimension().equals(connection.dimension())) {
             return new Resolution(ConnectionStatus.DIMENSION_MISSING, null);
@@ -44,6 +62,22 @@ public final class InventoryAdapter {
         }
         if (connection.broken()) {
             return new Resolution(ConnectionStatus.BLOCK_REMOVED, null);
+        }
+
+        if (isEnderChestConnection(connection)) {
+            if (!isChunkLoaded(level, connection.pos())) {
+                return new Resolution(ConnectionStatus.CHUNK_UNLOADED, null);
+            }
+            if (!isEnderChest(level, connection.pos())
+                    || !TerminalSavedData.matchesCurrentBlock(level, connection, connection.pos())
+                    || player == null) {
+                return new Resolution(ConnectionStatus.BLOCK_REMOVED, null);
+            }
+            IItemHandler handler = IItemHandler.of(
+                    VanillaContainerWrapper.of(player.getEnderChestInventory()));
+            return new Resolution(ConnectionStatus.AVAILABLE, new InventoryAdapter(
+                    connection, handler, Component.translatable("container.enderchest"),
+                    ImplementationKind.ENDER_CHEST));
         }
 
         for (BlockPos member : connection.members()) {
