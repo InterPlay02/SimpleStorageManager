@@ -15,12 +15,15 @@ import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.forge.REIPluginClient;
 import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapedDisplay;
+import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapelessDisplay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
+import net.interplay.simplestoragemanager.recipe.ShapedRecipePattern;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
@@ -54,11 +57,20 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
                 RecipeType.CRAFTING,
                 recipe -> new DefaultCustomShapedDisplay(
                         recipe,
-                        inputs(recipe),
+                        inputs(recipe.pattern.ingredients()),
                         List.of(EntryIngredient.of(EntryStacks.of(
                                 recipe.getResultItem(RegistryAccess.EMPTY)))),
                         recipe.pattern.width(),
                         recipe.pattern.height()));
+        // The copy recipe is special for the same reason (it carries a fresh terminal id).
+        registry.registerRecipeFiller(
+                StorageManagerCopyRecipe.class,
+                RecipeType.CRAFTING,
+                recipe -> new DefaultCustomShapelessDisplay(
+                        recipe,
+                        inputs(recipe.getIngredients()),
+                        List.of(EntryIngredient.of(EntryStacks.of(
+                                recipe.getResultItem(RegistryAccess.EMPTY))))));
     }
 
     /**
@@ -84,10 +96,10 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
                         StorageManagerGUIMenu.CRAFTING_GRID_START + StorageManagerGUIMenu.CRAFTING_GRID_COUNT)));
     }
 
-    /** Converte os ingredients da receita de upgrade nas entradas esperadas pelo REI. */
-    private static List<EntryIngredient> inputs(StorageManagerUpgradeRecipe recipe) {
+    /** Converte os ingredients de uma receita nas entradas esperadas pelo REI. */
+    private static List<EntryIngredient> inputs(net.minecraft.core.NonNullList<Ingredient> ingredients) {
         List<EntryIngredient> inputs = new ArrayList<>();
-        for (Ingredient ingredient : recipe.getIngredients()) {
+        for (Ingredient ingredient : ingredients) {
             List<EntryStack<?>> stacks = new ArrayList<>();
             for (ItemStack stack : ingredient.getItems()) {
                 if (!stack.isEmpty()) stacks.add(EntryStacks.of(stack));

@@ -1,5 +1,7 @@
 {
   "item.simplestoragemanager.storage_manager": "Gerenciador de Armazenamento",
+  "key.simplestoragemanager.pin_terminal": "Fixar/desafixar Gerenciador de Armazenamento (Shift+Delete)",
+  "key.categories.simplestoragemanager": "Simple Storage Manager",
   "item.simplestoragemanager.storage_manager_advanced": "Gerenciador de Armazenamento Avançado",
   "item.simplestoragemanager.infinity_upgrade": "Melhoria do Infinito",
   "item.simplestoragemanager.dimensional_infinity_upgrade": "Melhoria Dimensional do Infinito",
@@ -27,8 +29,8 @@
   "screen.simplestoragemanager.connection_lost": "Conexão perdida com o inventário em %s",
   "screen.simplestoragemanager.unavailable_tooltip": "Isso pode acontecer caso o inventário seja removido ou caso a chunk não esteja carregada. No modo básico, também pode estar fora do alcance ou em outra dimensão.",
   "screen.simplestoragemanager.dismiss_notice": "Ignorar e fechar",
-  "screen.simplestoragemanager.inventory_lock.enable": "Ativar trava de inventário de origem dos itens.",
-  "screen.simplestoragemanager.inventory_lock.disable": "Desabilitar trava de inventário de origem dos itens",
+  "screen.simplestoragemanager.inventory_lock.enable": "Travar de inventário de origem",
+  "screen.simplestoragemanager.inventory_lock.disable": "Destravar de inventário de origem",
   "screen.simplestoragemanager.inventory_lock.shift_hint": "Pressione Shift para mais detalhes",
   "screen.simplestoragemanager.inventory_lock.enabled_description": "Habilitar essa trava faz os itens depositados irem prioritariamente para o seu inventário de origem.",
   "screen.simplestoragemanager.inventory_lock.disabled_description": "Desabilitar esta trava faz com que o terminal volte a funcionar da maneira padrão.",

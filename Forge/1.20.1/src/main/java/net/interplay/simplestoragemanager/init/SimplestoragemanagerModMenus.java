@@ -37,6 +37,11 @@ public final class SimplestoragemanagerModMenus {
                 buffer -> buffer.writeByte(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? 0 : 1));
     }
 
+    public static void openPinnedTerminal(ServerPlayer player, net.interplay.simplestoragemanager.entity.PinnedTerminalEntity terminal,
+                                          MenuProvider provider) {
+        NetworkHooks.openScreen(player, provider, buffer -> buffer.writeByte(0).writeBoolean(true).writeInt(terminal.getId()));
+    }
+
     public interface MenuAccessor {
         Map<String, Object> getMenuState();
 

@@ -1,5 +1,7 @@
 {
   "item.simplestoragemanager.storage_manager": "Storage Manager",
+  "key.simplestoragemanager.pin_terminal": "Pin/Unpin Storage Manager (Shift+Delete)",
+  "key.category.simplestoragemanager.controls": "Simple Storage Manager",
   "item.simplestoragemanager.storage_manager_advanced": "Advanced Storage Manager",
   "item.simplestoragemanager.infinity_upgrade": "Infinity Upgrade",
   "item.simplestoragemanager.dimensional_infinity_upgrade": "Dimensional Infinity Upgrade",

@@ -32,6 +32,7 @@ import net.interplay.simplestoragemanager.network.DimensionalUpgradeOpenPayload;
 import net.interplay.simplestoragemanager.network.ModMessages;
 import net.interplay.simplestoragemanager.world.TerminalSavedData;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -172,6 +173,23 @@ public final class TerminalInteractionEvents {
         if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
             TerminalSavedData.get(level).markBroken(level.dimension(), event.getPos());
         }
+    }
+
+    public static void openPinnedTerminal(ServerPlayer player, PinnedTerminalEntity terminal) {
+        long tick = player.level().getGameTime();
+        Long last = LAST_OPEN_TICK.get(player);
+        if (last != null && last == tick) return;
+        LAST_OPEN_TICK.put(player, tick);
+        if (terminal.isRemoved() || !terminal.getPinnedStack().is(SimplestoragemanagerModItems.STORAGE_MANAGER.get())) return;
+        MenuProvider provider = new MenuProvider() {
+            @Override public Component getDisplayName() {
+                return Component.translatable("gui.simplestoragemanager.storage_manager_gui.label_terminal");
+            }
+            @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player ignored) {
+                return new StorageManagerGUIMenu(id, inventory, InteractionHand.MAIN_HAND, terminal);
+            }
+        };
+        SimplestoragemanagerModMenus.openPinnedTerminal(player, terminal, provider);
     }
 
     public static void openTerminal(ServerPlayer player, InteractionHand hand) {

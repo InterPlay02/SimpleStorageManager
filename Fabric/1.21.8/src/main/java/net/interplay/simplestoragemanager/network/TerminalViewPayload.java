@@ -57,6 +57,7 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
             ByteBufCodecs.VAR_INT, Section::slotCount,
             ByteBufCodecs.<RegistryFriendlyByteBuf, ItemStack>list().apply(STACK_CODEC), Section::filterItems,
             ByteBufCodecs.VAR_INT, Section::filterMode,
+            ByteBufCodecs.BOOL, Section::searchResults,
             Section::new);
     private static final StreamCodec<RegistryFriendlyByteBuf, UUID> UUID_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, UUID::getMostSignificantBits,
@@ -178,8 +179,9 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
     @Override
     public Type<TerminalViewPayload> type() { return TYPE; }
 
+    /** True for the synthetic "Search Results" section, which has no real connection. */
     public record Section(Component label, String coordinate, int status, int slotCount,
-                          List<ItemStack> filterItems, int filterMode) {
+                          List<ItemStack> filterItems, int filterMode, boolean searchResults) {
         public Section {
             filterItems = List.copyOf(filterItems.stream().map(ItemStack::copy).toList());
             filterMode = Math.max(0, Math.min(1, filterMode));

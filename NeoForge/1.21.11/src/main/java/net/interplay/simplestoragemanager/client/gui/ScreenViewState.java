@@ -22,7 +22,7 @@ final class ScreenViewState {
         List<TerminalViewPayload.Section> sections = new ArrayList<>(view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
         sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), current.status(),
-                current.slotCount(), current.filterItems(), current.filterMode()));
+                current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         screen.view = new TerminalViewPayload(view.big(), view.scrollOffset(), view.maxScroll(), sections,
                 view.visibleSlots(), view.notices(), view.locked(), view.originTargets(), view.operationSequence(),
                 view.playerSlots(), view.canMutateInventories(), view.advanced(), view.ownerName());
@@ -95,7 +95,8 @@ final class ScreenViewState {
         List<TerminalViewPayload.Section> sections = new ArrayList<>(view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
         sections.set(sectionIndex, new TerminalViewPayload.Section(payload.label(), current.coordinate(),
-                payload.status(), current.slotCount(), current.filterItems(), current.filterMode()));
+                payload.status(), current.slotCount(), current.filterItems(), current.filterMode(),
+                current.searchResults()));
         List<TerminalViewPayload.VisibleSlot> visibleSlots = new ArrayList<>();
         for (TerminalViewPayload.VisibleSlot slot : view.visibleSlots()) {
             if (slot.section() != sectionIndex) visibleSlots.add(slot);

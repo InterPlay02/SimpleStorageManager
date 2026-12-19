@@ -37,6 +37,16 @@ public final class TerminalDataComponents {
                     .networkSynchronized(ByteBufCodecs.<RegistryFriendlyByteBuf, String>list().apply(ByteBufCodecs.STRING_UTF8.cast()))
                     .build();
 
+    /**
+     * Temporary marker placed on a freshly copied terminal. It carries the source terminal id so
+     * the crafting result slot can duplicate the persistent saved data exactly once, then the
+     * component is removed before the item reaches the player's inventory.
+     */
+    public static final DataComponentType<UUID> COPY_SOURCE_ID = DataComponentType.<UUID>builder()
+            .persistent(UUID_CODEC)
+            .networkSynchronized(UUID_STREAM_CODEC)
+            .build();
+
     private TerminalDataComponents() { }
 
     public static void register() {
@@ -47,5 +57,8 @@ public final class TerminalDataComponents {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
                 ResourceLocation.fromNamespaceAndPath(SimplestoragemanagerMod.MODID, "dimension_selection"),
                 DIMENSION_SELECTION);
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+                ResourceLocation.fromNamespaceAndPath(SimplestoragemanagerMod.MODID, "copy_source_id"),
+                COPY_SOURCE_ID);
     }
 }

@@ -27,6 +27,7 @@ import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
 import net.interplay.simplestoragemanager.logic.TerminalOwnershipRules;
 import net.interplay.simplestoragemanager.network.DimensionalUpgradeOpenPayload;
 import net.interplay.simplestoragemanager.world.TerminalSavedData;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
 import java.util.ArrayList;
@@ -186,6 +187,23 @@ public final class TerminalInteractionEvents {
                 return new StorageManagerGUIMenu(id, inventory, hand);
             }
         }, buffer -> buffer.writeByte(hand == InteractionHand.MAIN_HAND ? 0 : 1));
+    }
+
+    public static void openPinnedTerminal(ServerPlayer player, PinnedTerminalEntity terminal) {
+        long tick = player.level().getGameTime();
+        Long last = LAST_OPEN_TICK.get(player);
+        if (last != null && last == tick) return;
+        LAST_OPEN_TICK.put(player, tick);
+        if (terminal.isRemoved() || !terminal.getPinnedStack().is(SimplestoragemanagerModItems.STORAGE_MANAGER.get())) return;
+        player.openMenu(new net.minecraft.world.MenuProvider() {
+            @Override public Component getDisplayName() {
+                return Component.translatable("gui.simplestoragemanager.storage_manager_gui.label_terminal");
+            }
+            @Override public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id,
+                    net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player ignored) {
+                return new StorageManagerGUIMenu(id, inventory, InteractionHand.MAIN_HAND, terminal);
+            }
+        }, buffer -> buffer.writeByte(0).writeBoolean(true).writeInt(terminal.getId()));
     }
 
     private static void openDimensionSelector(ServerPlayer player, InteractionHand hand) {

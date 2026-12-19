@@ -476,7 +476,8 @@ TerminalScreenLayout.Variant layout = big ? TerminalScreenLayout.BIG : TerminalS
             int filterMode = filterConfig == null ? 0
                     : filterConfig.mode() == InventoryFilterLogic.FilterMode.ALLOW ? 0 : 1;
             sections.add(new TerminalViewPayload.Section(label(menu, section), coordinate(menu, section.connection()),
-                    section.status().ordinal(), section.slotCount(), filterItems, filterMode));
+                    section.status().ordinal(), section.slotCount(), filterItems, filterMode,
+                    section.connection() == null));
             for (int slot = 0; slot < section.slotCount(); slot++) {
                 ItemStack stack = section.stackAt(slot);
                 TerminalConnection connection = section.searchResults().isEmpty()

@@ -20,7 +20,7 @@ final class ScreenViewState {
         List<TerminalViewPayload.Section> sections = new ArrayList<>(screen.view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
         sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), current.status(),
-                current.slotCount(), current.filterItems(), current.filterMode()));
+                current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         screen.view = new TerminalViewPayload(screen.view.big(), screen.view.scrollOffset(), screen.view.maxScroll(), sections,
                 screen.view.visibleSlots(), screen.view.notices(), screen.view.locked(), screen.view.originTargets(), screen.view.operationSequence(),
                 screen.view.playerSlots(), screen.view.canMutateInventories(), screen.view.advanced(), screen.view.ownerName());

@@ -1,0 +1,13 @@
+{
+  "type": "simplestoragemanager:storage_manager_copy",
+  "group": "storage_manager_copy",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "simplestoragemanager:storage_manager"
+    },
+    {
+      "item": "simplestoragemanager:storage_manager"
+    }
+  ]
+}

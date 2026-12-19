@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -19,11 +21,15 @@ import java.util.Map;
 
 /** Registers the terminal menu type and the generic menu-state accessor. */
 public final class SimplestoragemanagerModMenus {
-    // The hand travels as an extra screen-opening byte: 0 = main hand, 1 = off hand.
-    public static final ExtendedScreenHandlerType<StorageManagerGUIMenu, Byte> STORAGE_MANAGER_GUI =
-            new ExtendedScreenHandlerType<>((id, inventory, hand) -> new StorageManagerGUIMenu(
-                    id, inventory, hand == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND),
-                    ByteBufCodecs.BYTE.cast());
+    public record MenuOpenData(byte hand, int pinnedEntityId) {}
+    private static final StreamCodec<RegistryFriendlyByteBuf, MenuOpenData> MENU_OPEN_CODEC = StreamCodec.composite(
+            ByteBufCodecs.BYTE, MenuOpenData::hand,
+            ByteBufCodecs.VAR_INT, MenuOpenData::pinnedEntityId,
+            MenuOpenData::new);
+
+    public static final ExtendedScreenHandlerType<StorageManagerGUIMenu, MenuOpenData> STORAGE_MANAGER_GUI =
+            new ExtendedScreenHandlerType<>((id, inventory, data) -> new StorageManagerGUIMenu(id, inventory, data),
+                    MENU_OPEN_CODEC);
 
     private SimplestoragemanagerModMenus() { }
 

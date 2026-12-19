@@ -11,6 +11,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -113,6 +114,56 @@ public final class TerminalSavedData extends SavedData {
         UUID owner = owners.get(terminalId);
         if (owner != null) return owner.equals(playerId);
         owners.put(terminalId, playerId);
+        setDirty();
+        return true;
+    }
+
+    public synchronized boolean hasCopyableTerminalData(UUID terminalId) {
+        return terminalId != null && !isTerminalDataEmpty(terminalId);
+    }
+
+    public synchronized boolean isTerminalDataEmpty(UUID terminalId) {
+        if (terminalId == null) return true;
+        if (owners.containsKey(terminalId) || !connections.getOrDefault(terminalId, List.of()).isEmpty()
+                || !notices.getOrDefault(terminalId, List.of()).isEmpty() || lockedTerminals.contains(terminalId)) return false;
+        for (List<TerminalConnection> terminalConnections : connections.values()) {
+            for (TerminalConnection connection : terminalConnections) {
+                if (connection.connectionId().equals(terminalId)) return false;
+            }
+        }
+        return !customNames.containsKey(terminalId) && !filterConfigs.containsKey(terminalId)
+                && !organizeConfigs.containsKey(terminalId);
+    }
+
+    /** Copies persisted settings under fresh connection ids without changing the source. */
+    public synchronized boolean copyTerminalData(UUID sourceId, UUID newId) {
+        if (sourceId == null || newId == null || sourceId.equals(newId)
+                || !hasCopyableTerminalData(sourceId) || !isTerminalDataEmpty(newId)) return false;
+        List<TerminalConnection> sourceConnections = connections.getOrDefault(sourceId, List.of());
+        Map<UUID, UUID> remapped = new HashMap<>();
+        List<TerminalConnection> copied = new ArrayList<>(sourceConnections.size());
+        for (int i = 0; i < sourceConnections.size(); i++) {
+            TerminalConnection connection = sourceConnections.get(i);
+            UUID freshId;
+            do { freshId = UUID.randomUUID(); } while (remapped.containsValue(freshId));
+            remapped.put(connection.connectionId(), freshId);
+            copied.add(connection.withIdentity(freshId, i));
+        }
+        UUID terminalOwner = owners.get(sourceId);
+        if (terminalOwner != null) owners.put(newId, terminalOwner);
+        connections.put(newId, copied);
+        if (lockedTerminals.contains(sourceId)) lockedTerminals.add(newId);
+        List<Notice> sourceNotices = notices.get(sourceId);
+        if (sourceNotices != null && !sourceNotices.isEmpty()) notices.put(newId, new ArrayList<>(sourceNotices));
+        for (Map.Entry<UUID, UUID> mapping : remapped.entrySet()) {
+            String name = customNames.get(mapping.getKey());
+            if (name != null) customNames.put(mapping.getValue(), name);
+            InventoryFilterLogic.FilterConfig filter = filterConfigs.get(mapping.getKey());
+            if (filter != null) filterConfigs.put(mapping.getValue(), new InventoryFilterLogic.FilterConfig(
+                    filter.items().stream().map(ItemStack::copy).toList(), filter.mode()));
+            InventoryOrganizerLogic.OrganizeConfig organize = organizeConfigs.get(mapping.getKey());
+            if (organize != null) organizeConfigs.put(mapping.getValue(), organize);
+        }
         setDirty();
         return true;
     }

@@ -253,6 +253,12 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
         return ScreenSectionMenus.sectionButtonHit(this, mouseX, mouseY);
     }
 
+   /** True for the synthetic Search Results section, which never offers filter/sort buttons. */
+   boolean sectionIsSearchResults(int index)  {
+        return index >= 0 && index < this.view.sections().size()
+                && this.view.sections().get(index).searchResults();
+    }
+
    void handleSectionButtonClick(int button)  {
         ScreenSectionMenus.handleSectionButtonClick(this, button);
     }
@@ -458,9 +464,11 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
          }
 
          graphics.setTooltipForNextFrame(this.font, lines, mouseX, mouseY);
-      } else if (!this.sectionMenuOpen && this.hoveredOrganizeSection >= 0 && this.view.advanced()) {
+      } else if (!this.sectionMenuOpen && this.hoveredOrganizeSection >= 0 && this.view.advanced()
+              && !this.sectionIsSearchResults(this.hoveredOrganizeSection)) {
          graphics.setTooltipForNextFrame(this.font, Component.translatable("gui.simplestoragemanager.storage_manager_gui.organize_inventory"), mouseX, mouseY);
-      } else if (!this.sectionMenuOpen && this.hoveredFilterSection >= 0 && this.view.advanced()) {
+      } else if (!this.sectionMenuOpen && this.hoveredFilterSection >= 0 && this.view.advanced()
+              && !this.sectionIsSearchResults(this.hoveredFilterSection)) {
          if (this.isFilterEditing(this.hoveredFilterSection)) {
             graphics.setTooltipForNextFrame(this.font, Component.translatable("gui.simplestoragemanager.storage_manager_gui.close_inventory_filter"), mouseX, mouseY);
          } else {

@@ -9,6 +9,7 @@ import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.data.TerminalDataComponents;
 import net.interplay.simplestoragemanager.event.TerminalInteractionEvents;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
+import net.interplay.simplestoragemanager.init.SimplestoragemanagerModEntities;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModRecipes;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModTabs;
@@ -28,6 +29,7 @@ public final class SimplestoragemanagerMod {
 
     public static void init() {
         SimplestoragemanagerModItems.register();
+        SimplestoragemanagerModEntities.register();
         SimplestoragemanagerModRecipes.register();
         TerminalDataComponents.register();
         SimplestoragemanagerModTabs.register();

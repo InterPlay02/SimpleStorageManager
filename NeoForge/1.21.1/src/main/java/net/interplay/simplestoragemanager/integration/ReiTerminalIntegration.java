@@ -15,6 +15,7 @@ import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.forge.REIPluginClient;
 import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapedDisplay;
+import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapelessDisplay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
 import java.util.ArrayList;
@@ -83,6 +85,26 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
                         recipe.getResultItem(RegistryAccess.EMPTY)))),
                     recipe.pattern.width(),
                     recipe.pattern.height()
+                );
+            }
+        );
+        registry.registerRecipeFiller(
+            StorageManagerCopyRecipe.class,
+            RecipeType.CRAFTING,
+            holder -> {
+                StorageManagerCopyRecipe recipe = holder.value();
+                List<EntryIngredient> inputs = new ArrayList<>();
+                for (Ingredient ingredient : recipe.getIngredients()) {
+                    List<EntryStack<?>> stacks = new ArrayList<>();
+                    for (ItemStack stack : ingredient.getItems()) {
+                        if (!stack.isEmpty()) stacks.add(EntryStacks.of(stack));
+                    }
+                    inputs.add(stacks.isEmpty() ? EntryIngredient.empty() : EntryIngredient.of(stacks));
+                }
+                return new DefaultCustomShapelessDisplay(
+                    holder,
+                    inputs,
+                    List.of(EntryIngredient.of(EntryStacks.of(recipe.getResultItem(RegistryAccess.EMPTY))))
                 );
             }
         );

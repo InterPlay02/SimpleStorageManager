@@ -2,6 +2,8 @@ package net.interplay.simplestoragemanager.network;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -11,6 +13,12 @@ import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
 import net.interplay.simplestoragemanager.logic.UpgradeAccessRules;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import java.util.Comparator;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -34,6 +42,7 @@ public final class ModPackets {
         PayloadTypeRegistry.playC2S().register(TerminalShiftDragPreviewRequestPayload.TYPE, TerminalShiftDragPreviewRequestPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(TerminalStorageClickPayload.TYPE, TerminalStorageClickPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(TerminalViewRequestPayload.TYPE, TerminalViewRequestPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(PinnedTerminalActionPayload.TYPE, PinnedTerminalActionPayload.STREAM_CODEC);
 
         // S2C: server snapshots/results. Receivers live in ClientPayloadHandlers.
         PayloadTypeRegistry.playS2C().register(DimensionalUpgradeOpenPayload.TYPE, DimensionalUpgradeOpenPayload.STREAM_CODEC);
@@ -134,6 +143,33 @@ public final class ModPackets {
             if (player.containerMenu instanceof StorageManagerGUIMenu menu) {
                 menu.handleViewRequest(payload);
             }
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(PinnedTerminalActionPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            if (!player.isShiftKeyDown()) return;
+            net.minecraft.server.level.ServerLevel level = player.level();
+            Vec3 start = player.getEyePosition();
+            Vec3 end = start.add(player.getLookAngle().scale(6.0D));
+            AABB search = player.getBoundingBox().expandTowards(player.getLookAngle().scale(6.0D)).inflate(1.0D);
+            PinnedTerminalEntity target = level.getEntitiesOfClass(PinnedTerminalEntity.class, search,
+                            entity -> entity.getBoundingBox().clip(start, end).isPresent())
+                    .stream().min(Comparator.comparingDouble(entity -> entity.getBoundingBox().clip(start, end)
+                            .map(point -> point.distanceToSqr(start)).orElse(Double.MAX_VALUE))).orElse(null);
+            if (target != null) {
+                if (player.mayInteract(level, target.getPos())) target.unpinAndDrop();
+                return;
+            }
+            InteractionHand hand = payload.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            ItemStack held = player.getItemInHand(hand);
+            if (!held.is(SimplestoragemanagerModItems.STORAGE_MANAGER)) return;
+            HitResult hit = player.pick(6.0D, 1.0F, false);
+            if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK
+                    || !player.mayInteract(level, blockHit.getBlockPos())) return;
+            BlockPos blockPos = blockHit.getBlockPos();
+            // Vanilla HangingEntityItem: attach on the clicked face of the hit block.
+            Direction face = blockHit.getDirection();
+            PinnedTerminalEntity.place(level, blockPos, face, player, held);
         });
     }
 }

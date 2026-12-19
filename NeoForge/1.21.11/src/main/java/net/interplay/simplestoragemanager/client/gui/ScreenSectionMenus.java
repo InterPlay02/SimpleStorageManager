@@ -92,7 +92,7 @@ TerminalScreenLayout.Rect area = variant.contentArea();
             int slotY = top + 12;
             int bottom = slotY + rows * SLOT_SIZE + 2;
             // Os botÃµes sÃ³ existem quando o inventÃ¡rio estÃ¡ disponÃ­vel.
-            if (section.connectionStatus() == ConnectionStatus.AVAILABLE) {
+            if (section.connectionStatus() == ConnectionStatus.AVAILABLE && !section.searchResults()) {
                 int[] rects = sectionButtonRects(screen, top);
                 int filterButtonLeft = rects[0], filterButtonRight = rects[1];
                 int organizeButtonLeft = rects[2], organizeButtonRight = rects[3], buttonY = rects[4];

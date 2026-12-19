@@ -95,7 +95,7 @@ final class ScreenSectionMenus {
         int rows = Math.max(1, (section.slotCount() + TerminalScreenLayout.MAIN_COLUMNS - 1) / TerminalScreenLayout.MAIN_COLUMNS);
         int slotY = cursor + 12;
         int bottom = slotY + rows * TerminalScreenLayout.SLOT_SIZE + 2;
-        if (section.connectionStatus() == ConnectionStatus.AVAILABLE) {
+        if (section.connectionStatus() == ConnectionStatus.AVAILABLE && !section.searchResults()) {
         int[] rects = screen.sectionButtonRects(cursor);
         int filterButtonLeft = rects[0];
         int filterButtonRight = rects[1];

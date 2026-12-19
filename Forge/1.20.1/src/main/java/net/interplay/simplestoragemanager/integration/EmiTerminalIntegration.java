@@ -23,6 +23,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.interplay.simplestoragemanager.SimplestoragemanagerMod;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
@@ -49,6 +50,7 @@ public final class EmiTerminalIntegration implements EmiPlugin {
                 SimplestoragemanagerModMenus.STORAGE_MANAGER_GUI.get(), new TerminalEmiRecipeHandler());
         registry.addStackProvider(StorageManagerGUIScreen.class, new TerminalStackProvider());
         registerUpgradeRecipe(registry);
+        registerCopyRecipe(registry);
     }
 
     /**
@@ -71,6 +73,24 @@ public final class EmiTerminalIntegration implements EmiPlugin {
                 inputs.add(ingredient.isEmpty() ? EmiStack.EMPTY : EmiIngredient.of(ingredient));
             }
             ItemStack result = upgrade.getResultItem(RegistryAccess.EMPTY);
+            recipes.accept(new EmiCraftingRecipe(inputs,
+                    EmiStack.of(new ItemStack(result.getItem())), id));
+        }));
+    }
+
+    /** Same treatment as the upgrade recipe: the copy recipe is {@code isSpecial()}. */
+    private static void registerCopyRecipe(EmiRegistry registry) {
+        ResourceLocation id = new ResourceLocation("minecraft",
+                "/crafting/simplestoragemanager/storage_manager_copy");
+        registry.addDeferredRecipes(recipes -> registry.getRecipeManager().byKey(id).ifPresent(recipe -> {
+            if (!(recipe instanceof StorageManagerCopyRecipe copy)) {
+                return;
+            }
+            List<EmiIngredient> inputs = new ArrayList<>();
+            for (Ingredient ingredient : copy.getIngredients()) {
+                inputs.add(ingredient.isEmpty() ? EmiStack.EMPTY : EmiIngredient.of(ingredient));
+            }
+            ItemStack result = copy.getResultItem(RegistryAccess.EMPTY);
             recipes.accept(new EmiCraftingRecipe(inputs,
                     EmiStack.of(new ItemStack(result.getItem())), id));
         }));

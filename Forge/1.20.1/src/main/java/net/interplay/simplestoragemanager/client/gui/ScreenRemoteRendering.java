@@ -176,7 +176,10 @@ final class ScreenRemoteRendering {
                 drawUnavailable(screen, graphics, section, area.left(), top, area.right(), bottom, mouseX, mouseY);
             }
 
-            if (!unavailable && screen.view.advanced()) {
+            // "Search Results" is a synthetic section with no single backing inventory:
+            // organizing/filtering it makes no sense, so neither the buttons nor the
+            // hovered flags are produced for it (SMALL and BIG share this code path).
+            if (!unavailable && !section.searchResults() && screen.view.advanced()) {
                 // Render section buttons (Organize and Filter) on the same height as the title,
                 // at the top-right of the section, 2px from the main area's right edge.
                 int[] rects = ScreenSectionMenus.sectionButtonRects(screen, top);
@@ -357,6 +360,12 @@ final class ScreenRemoteRendering {
         graphics.pose().popPose();
     }
 
+    /** Defensive tooltip guard: Search Results never exposes organize/filter actions. */
+    private static boolean isSearchResultsSection(StorageManagerGUIScreen screen, int index) {
+        return index >= 0 && index < screen.view.sections().size()
+                && screen.view.sections().get(index).searchResults();
+    }
+
     private static void drawDottedFrame(StorageManagerGUIScreen screen, GuiGraphics graphics,
                                         int left, int top, int right, int bottom, int color) {
         for (int x = left; x <= right; x += 4) {
@@ -421,11 +430,13 @@ final class ScreenRemoteRendering {
                                 .withStyle(ChatFormatting.GRAY), 180));
             }
             graphics.renderTooltip(screen.font(), lines, mouseX, mouseY);
-        } else if (!screen.sectionMenuOpen && screen.hoveredOrganizeSection >= 0 && screen.view.advanced()) {
+        } else if (!screen.sectionMenuOpen && screen.hoveredOrganizeSection >= 0 && screen.view.advanced()
+                && !isSearchResultsSection(screen, screen.hoveredOrganizeSection)) {
             graphics.renderTooltip(screen.font(),
                     Component.translatable("gui.simplestoragemanager.storage_manager_gui.organize_inventory"),
                     mouseX, mouseY);
-        } else if (!screen.sectionMenuOpen && screen.hoveredFilterSection >= 0 && screen.view.advanced()) {
+        } else if (!screen.sectionMenuOpen && screen.hoveredFilterSection >= 0 && screen.view.advanced()
+                && !isSearchResultsSection(screen, screen.hoveredFilterSection)) {
             if (ScreenSectionMenus.isFilterEditing(screen, screen.hoveredFilterSection)) {
                 graphics.renderTooltip(screen.font(),
                         Component.translatable("gui.simplestoragemanager.storage_manager_gui.close_inventory_filter"),

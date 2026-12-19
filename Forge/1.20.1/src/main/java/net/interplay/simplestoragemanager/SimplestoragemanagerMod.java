@@ -13,6 +13,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
+import net.interplay.simplestoragemanager.init.SimplestoragemanagerModEntities;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModRecipes;
 import net.interplay.simplestoragemanager.network.ModMessages;
@@ -36,6 +37,7 @@ public class SimplestoragemanagerMod {
         modEventBus.addListener(this::commonSetup);
 
         SimplestoragemanagerModItems.REGISTRY.register(modEventBus);
+        SimplestoragemanagerModEntities.REGISTRY.register(modEventBus);
         SimplestoragemanagerModRecipes.REGISTRY.register(modEventBus);
         SimplestoragemanagerModMenus.REGISTRY.register(modEventBus);
     }

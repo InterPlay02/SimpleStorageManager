@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -95,6 +96,68 @@ public final class TerminalSavedData extends SavedData {
         connections.put(terminalId, ordered);
         pruneFilterConfigs(connectionIds(ordered));
         setDirty();
+    }
+
+    public synchronized boolean hasCopyableTerminalData(UUID terminalId) {
+        return terminalId != null && !isTerminalDataEmpty(terminalId);
+    }
+
+    /** A recipe destination must have no terminal-owned SavedData before it is initialized. */
+    public synchronized boolean isTerminalDataEmpty(UUID terminalId) {
+        if (terminalId == null) return true;
+        if (owners.containsKey(terminalId) || !connections.getOrDefault(terminalId, List.of()).isEmpty()
+                || !notices.getOrDefault(terminalId, List.of()).isEmpty()
+                || lockedTerminals.contains(terminalId)) return false;
+        for (List<TerminalConnection> terminalConnections : connections.values()) {
+            for (TerminalConnection connection : terminalConnections) {
+                if (connection.connectionId().equals(terminalId)) return false;
+            }
+        }
+        return !customNames.containsKey(terminalId) && !filterConfigs.containsKey(terminalId)
+                && !organizeConfigs.containsKey(terminalId);
+    }
+
+    /**
+     * Copies persisted terminal settings under a fresh id. It rejects a configured source or an
+     * occupied destination, remaps connection ids and copies filter stacks so neither the source
+     * nor shared mutable ItemStacks can be changed by later edits.
+     */
+    public synchronized boolean copyTerminalData(UUID sourceId, UUID newId) {
+        if (sourceId == null || newId == null || sourceId.equals(newId)
+                || !hasCopyableTerminalData(sourceId) || !isTerminalDataEmpty(newId)) return false;
+
+        List<TerminalConnection> sourceConnections = connections.getOrDefault(sourceId, List.of());
+        Map<UUID, UUID> remapped = new HashMap<>();
+        List<TerminalConnection> copied = new ArrayList<>(sourceConnections.size());
+        for (int i = 0; i < sourceConnections.size(); i++) {
+            TerminalConnection connection = sourceConnections.get(i);
+            UUID oldId = connection.connectionId();
+            UUID freshId;
+            do { freshId = UUID.randomUUID(); } while (remapped.containsValue(freshId));
+            remapped.put(oldId, freshId);
+            copied.add(connection.withIdentity(freshId, i));
+        }
+
+        UUID owner = owners.get(sourceId);
+        if (owner != null) owners.put(newId, owner);
+        connections.put(newId, copied);
+        List<Notice> sourceNotices = notices.get(sourceId);
+        if (sourceNotices != null && !sourceNotices.isEmpty()) notices.put(newId, List.copyOf(sourceNotices));
+        if (lockedTerminals.contains(sourceId)) lockedTerminals.add(newId);
+
+        for (Map.Entry<UUID, UUID> entry : remapped.entrySet()) {
+            UUID oldId = entry.getKey();
+            UUID freshId = entry.getValue();
+            String customName = customNames.get(oldId);
+            if (customName != null) customNames.put(freshId, customName);
+            InventoryFilterLogic.FilterConfig filter = filterConfigs.get(oldId);
+            if (filter != null) filterConfigs.put(freshId, new InventoryFilterLogic.FilterConfig(
+                    filter.items().stream().map(ItemStack::copy).toList(), filter.mode()));
+            InventoryOrganizerLogic.OrganizeConfig organize = organizeConfigs.get(oldId);
+            if (organize != null) organizeConfigs.put(freshId, organize);
+        }
+        setDirty();
+        return true;
     }
 
     private static java.util.Set<UUID> connectionIds(List<TerminalConnection> connections) {

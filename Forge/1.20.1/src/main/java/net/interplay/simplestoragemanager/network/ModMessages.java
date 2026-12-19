@@ -60,6 +60,7 @@ public final class ModMessages {
         TerminalLockTogglePayload.register();
         TerminalClearCraftingPayload.register();
         TerminalNoticeDismissPayload.register();
+        PinnedTerminalActionMessage.register();
     }
 
     public static void sendToServer(Object message) {

@@ -151,7 +151,7 @@ final class ScreenRemoteRendering {
                 ScreenRemoteRendering.drawUnavailable(screen, graphics, section, area.left(), top, area.right(), bottom, mouseX, mouseY);
             }
 
-            if (!unavailable && screen.view.advanced()) {
+            if (!unavailable && !section.searchResults() && screen.view.advanced()) {
                 // Render section buttons (Organize and Filter) on the same height as the title,
                 // at the top-right of the section, 2px from the main area's right edge.
                 // Hidden entirely (and not clickable) when the inventory is unavailable

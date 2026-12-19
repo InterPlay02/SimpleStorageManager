@@ -98,6 +98,7 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
                 writeStack(buffer, stack);
             }
             buffer.writeVarInt(section.filterMode());
+            buffer.writeBoolean(section.searchResults());
         }
     }
 
@@ -115,7 +116,8 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
                 filterItems.add(readStack(buffer));
             }
             int filterMode = buffer.readVarInt();
-            sections.add(new Section(label, coordinate, status, slotCount, filterItems, filterMode));
+            boolean searchResults = buffer.readBoolean();
+            sections.add(new Section(label, coordinate, status, slotCount, filterItems, filterMode, searchResults));
         }
         return sections;
     }
@@ -277,7 +279,12 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
     }
 
     public record Section(Component label, String coordinate, int status, int slotCount,
-                          List<ItemStack> filterItems, int filterMode) {
+                          List<ItemStack> filterItems, int filterMode, boolean searchResults) {
+        public Section(Component label, String coordinate, int status, int slotCount,
+                       List<ItemStack> filterItems, int filterMode) {
+            this(label, coordinate, status, slotCount, filterItems, filterMode, false);
+        }
+
         public Section {
             filterItems = List.copyOf(filterItems.stream().map(ItemStack::copy).toList());
             filterMode = Math.max(0, Math.min(1, filterMode));

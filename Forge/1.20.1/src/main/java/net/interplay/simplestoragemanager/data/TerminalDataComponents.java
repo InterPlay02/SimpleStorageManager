@@ -20,6 +20,8 @@ public final class TerminalDataComponents {
     public static final String TAG_ADVANCED = "SMSAdvanced";
     public static final String TAG_DIMENSION_SELECTION = "SMSDimensions";
     public static final String TAG_CONTAINER = "SMSContainer";
+    /** Temporary marker on a freshly copied terminal; consumed by the crafting result slot. */
+    public static final String TAG_COPY_SOURCE = "SMSCopySource";
 
     private TerminalDataComponents() {
     }
@@ -57,6 +59,20 @@ public final class TerminalDataComponents {
         ListTag list = new ListTag();
         for (String dimension : dimensions) list.add(StringTag.valueOf(dimension));
         stack.getOrCreateTag().put(TAG_DIMENSION_SELECTION, list);
+    }
+
+    public static UUID getCopySource(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.hasUUID(TAG_COPY_SOURCE) ? tag.getUUID(TAG_COPY_SOURCE) : null;
+    }
+
+    public static void setCopySource(ItemStack stack, UUID sourceId) {
+        stack.getOrCreateTag().putUUID(TAG_COPY_SOURCE, sourceId);
+    }
+
+    public static void clearCopySource(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag != null) tag.remove(TAG_COPY_SOURCE);
     }
 
     /** Returns (and creates, if needed) the compound holding the three upgrade stacks. */

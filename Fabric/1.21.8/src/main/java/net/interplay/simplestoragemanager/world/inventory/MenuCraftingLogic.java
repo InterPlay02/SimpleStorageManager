@@ -59,6 +59,7 @@ import net.interplay.simplestoragemanager.network.TerminalFilterSavePayload;
 import net.interplay.simplestoragemanager.network.TerminalShiftDragPreviewPayload;
 import net.interplay.simplestoragemanager.network.TerminalShiftDragPreviewRequestPayload;
 import net.interplay.simplestoragemanager.world.TerminalSavedData;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.world.TerminalOriginMemory;
 import net.interplay.simplestoragemanager.integration.StorageDrawersManualClicks;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
@@ -214,6 +215,10 @@ final class MenuCraftingLogic {
         RecipeType.CRAFTING, menu.craftingGrid.asCraftInput(), menu.world);
         if (recipe.isEmpty()) break;
         ItemStack output = resultSlot.getItem().copy();
+        // Shift-click takes the output before onTake(Player, ItemStack) receives it, so the
+        // copy marker must be consumed here - otherwise it would leak into the inventory.
+        ItemStack markedOutput = output.copy();
+        output.remove(TerminalDataComponents.COPY_SOURCE_ID);
         if (initialRecipe == null) {
         initialRecipe = recipe.get();
         initialResult = output.copy();
@@ -225,6 +230,7 @@ final class MenuCraftingLogic {
         CraftingOutputInsertion insertion = MenuCraftingLogic.insertCraftingOutput(menu, player, output, previousRemote);
         if (!insertion.inserted()) break;
         previousRemote = insertion.remoteDestination();
+        menu.handleCopiedTerminal(markedOutput);
 
         List<ItemStack> gridBeforeCraft = new ArrayList<>(menu.craftingGrid.getContainerSize());
         for (int slot = 0; slot < menu.craftingGrid.getContainerSize(); slot++) {

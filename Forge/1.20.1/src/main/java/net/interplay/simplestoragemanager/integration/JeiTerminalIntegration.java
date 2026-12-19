@@ -21,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.interplay.simplestoragemanager.SimplestoragemanagerMod;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
+import net.interplay.simplestoragemanager.recipe.ShapedRecipePattern;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
@@ -56,7 +58,12 @@ public final class JeiTerminalIntegration implements IModPlugin {
     public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
         registration.getCraftingCategory().addCategoryExtension(
                 StorageManagerUpgradeRecipe.class,
-                UpgradeRecipeExtension::new);
+                recipe -> new ShapedRecipeExtension(recipe.pattern, recipe.getResultItem(RegistryAccess.EMPTY)));
+        registration.getCraftingCategory().addCategoryExtension(
+                StorageManagerCopyRecipe.class,
+                recipe -> new ShapedRecipeExtension(
+                        new ShapedRecipePattern(2, 1, recipe.getIngredients()),
+                        recipe.getResultItem(RegistryAccess.EMPTY)));
     }
 
     /**
@@ -87,32 +94,33 @@ public final class JeiTerminalIntegration implements IModPlugin {
         );
     }
 
-    /** Extensão que faz o JEI exibir a receita de upgrade (special) como uma receita moldada. */
-    private static final class UpgradeRecipeExtension implements ICraftingCategoryExtension {
+    /** Extensão que faz o JEI exibir as receitas especiais (special) como receitas moldadas. */
+    private static final class ShapedRecipeExtension implements ICraftingCategoryExtension {
 
-        private final StorageManagerUpgradeRecipe recipe;
+        private final ShapedRecipePattern pattern;
+        private final ItemStack result;
 
-        private UpgradeRecipeExtension(StorageManagerUpgradeRecipe recipe) {
-            this.recipe = recipe;
+        private ShapedRecipeExtension(ShapedRecipePattern pattern, ItemStack result) {
+            this.pattern = pattern;
+            this.result = result;
         }
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper,
                               IFocusGroup focuses) {
-            craftingGridHelper.createAndSetOutputs(
-                    builder, List.of(recipe.getResultItem(RegistryAccess.EMPTY)));
+            craftingGridHelper.createAndSetOutputs(builder, List.of(result));
             craftingGridHelper.createAndSetIngredients(
-                    builder, recipe.getIngredients(), recipe.pattern.width(), recipe.pattern.height());
+                    builder, pattern.ingredients(), pattern.width(), pattern.height());
         }
 
         @Override
         public int getWidth() {
-            return recipe.pattern.width();
+            return pattern.width();
         }
 
         @Override
         public int getHeight() {
-            return recipe.pattern.height();
+            return pattern.height();
         }
     }
 

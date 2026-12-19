@@ -38,6 +38,7 @@ import net.interplay.simplestoragemanager.access.InventoryAdapter;
 import net.interplay.simplestoragemanager.access.MultiblockDiscovery;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
 import net.interplay.simplestoragemanager.data.TerminalDataComponents;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.item.inventory.StorageManagerInventoryCapability;
 import net.interplay.simplestoragemanager.logic.InventoryFilterLogic;
 import net.interplay.simplestoragemanager.logic.InventoryOrganizerLogic;
@@ -224,6 +225,8 @@ Slot resultSlot = menu.slots.get(craftingResultIndex);
                     RecipeType.CRAFTING, craftingGrid.asCraftInput(), world);
             if (recipe.isEmpty()) break;
             ItemStack output = resultSlot.getItem().copy();
+            ItemStack markedOutput = output.copy();
+            output.remove(TerminalDataComponents.COPY_SOURCE_ID.get());
             if (initialRecipe == null) {
                 initialRecipe = recipe.get();
                 initialResult = output.copy();
@@ -235,6 +238,7 @@ Slot resultSlot = menu.slots.get(craftingResultIndex);
             CraftingOutputInsertion insertion = insertCraftingOutput(menu, player, output, previousRemote);
             if (!insertion.inserted()) break;
             previousRemote = insertion.remoteDestination();
+            menu.handleCopiedTerminal(markedOutput);
 
             List<ItemStack> gridBeforeCraft = new ArrayList<>(craftingGrid.getContainerSize());
             for (int slot = 0; slot < craftingGrid.getContainerSize(); slot++) {

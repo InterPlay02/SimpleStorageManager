@@ -47,8 +47,9 @@ final class ScreenSectionMenus {
             int top = cursor;
             int slotY = top + 12;
             int bottom = slotY + rows * StorageManagerGUIScreen.SLOT_SIZE + 2;
-            // Os botões só existem quando o inventário está disponível.
-            if (section.connectionStatus() == ConnectionStatus.AVAILABLE) {
+            // Os botões só existem quando o inventário está disponível e não é a seção
+            // sintética "Search Results" (que reúne vários inventários).
+            if (section.connectionStatus() == ConnectionStatus.AVAILABLE && !section.searchResults()) {
                 int[] rects = sectionButtonRects(screen, top);
                 int filterButtonLeft = rects[0], filterButtonRight = rects[1];
                 int organizeButtonLeft = rects[2], organizeButtonRight = rects[3], buttonY = rects[4];

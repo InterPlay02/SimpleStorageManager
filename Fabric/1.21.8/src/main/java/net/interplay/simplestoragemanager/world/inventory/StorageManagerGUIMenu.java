@@ -64,6 +64,7 @@ import net.interplay.simplestoragemanager.world.TerminalSavedData;
 import net.interplay.simplestoragemanager.world.TerminalOriginMemory;
 import net.interplay.simplestoragemanager.integration.StorageDrawersManualClicks;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
 import net.interplay.simplestoragemanager.client.gui.TerminalScreenLayout;
 
@@ -97,6 +98,7 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
     public final Level world;
     public final Player entity;
     public final InteractionHand hand;
+    private final PinnedTerminalEntity pinnedEntity;
     public final int upgradeStart;
     public final int armorStart;
     public final int offhandIndex;
@@ -128,12 +130,22 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
         this(id, inventory, inferHand(inventory));
     }
 
-    /** ExtendedScreenHandlerType delivers the hand as a Byte payload (0 MAIN, 1 OFF). */
+    public StorageManagerGUIMenu(int id, Inventory inventory, SimplestoragemanagerModMenus.MenuOpenData data) {
+        this(id, inventory, data.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND,
+                resolvePinnedEntity(inventory, data.pinnedEntityId()));
+    }
+
+    private static PinnedTerminalEntity resolvePinnedEntity(Inventory inventory, int entityId) {
+        if (entityId < 0) return null;
+        net.minecraft.world.entity.Entity found = inventory.player.level().getEntity(entityId);
+        return found instanceof PinnedTerminalEntity pinned ? pinned : null;
+    }
+
+    /** Legacy payload constructors remain for integrations built against the old hand-only menu. */
     public StorageManagerGUIMenu(int id, Inventory inventory, Byte hand) {
         this(id, inventory, hand != null && hand == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
     }
 
-    /** Legacy payload constructor, kept for callers that still supply the old hand byte. */
     public StorageManagerGUIMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
         this(id, inventory, readHand(extraData));
     }
@@ -149,10 +161,15 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
     }
 
     public StorageManagerGUIMenu(int id, Inventory inventory, InteractionHand hand) {
+        this(id, inventory, hand, null);
+    }
+
+    public StorageManagerGUIMenu(int id, Inventory inventory, InteractionHand hand, PinnedTerminalEntity pinnedEntity) {
         super(SimplestoragemanagerModMenus.STORAGE_MANAGER_GUI, id);
         this.entity = inventory.player;
         this.world = entity.level();
         this.hand = hand;
+        this.pinnedEntity = pinnedEntity;
         if (!world.isClientSide) {
             terminalId = terminalId();
             refreshServerView();
@@ -191,6 +208,15 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
             public boolean isActive() {
                 return !world.isClientSide;
             }
+
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                // Normal crafting clicks take the crafted stack here. Shift-clicks call this with
+                // EMPTY after the output was already inserted, so they are handled in
+                // MenuCraftingLogic.quickMoveCraftingResult instead.
+                handleCopiedTerminal(stack);
+                super.onTake(player, stack);
+            }
         };
         addSlot(resultSlot);
         customSlots.put(resultSlot.index, resultSlot);
@@ -211,8 +237,23 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
     }
 
     public ItemStack terminalStack() {
-        ItemStack stack = entity.getItemInHand(hand);
+        ItemStack stack = pinnedEntity == null ? entity.getItemInHand(hand) : pinnedEntity.getPinnedStack();
         return stack.is(SimplestoragemanagerModItems.STORAGE_MANAGER) ? stack : ItemStack.EMPTY;
+    }
+
+    /**
+     * Completes a copy recipe: duplicates the source's saved data under the new terminal id and
+     * strips the temporary marker before the item is handed to the player. Safe to call twice.
+     */
+    void handleCopiedTerminal(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || world.isClientSide) return;
+        UUID sourceId = stack.get(TerminalDataComponents.COPY_SOURCE_ID);
+        if (sourceId == null) return;
+        UUID newId = stack.get(TerminalDataComponents.TERMINAL_ID);
+        if (newId != null && entity instanceof ServerPlayer serverPlayer) {
+            TerminalSavedData.get(serverPlayer.level()).copyTerminalData(sourceId, newId);
+        }
+        stack.remove(TerminalDataComponents.COPY_SOURCE_ID);
     }
 
     public boolean isPlayerInventorySlot(int index) {
@@ -238,13 +279,22 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
         if (id == null && !world.isClientSide) {
             id = UUID.randomUUID();
             stack.set(TerminalDataComponents.TERMINAL_ID, id);
-            entity.getInventory().setChanged();
+            if (pinnedEntity != null) pinnedEntity.setPinnedStack(stack);
+            else entity.getInventory().setChanged();
+        }
+        // Complete a copy whose result was taken from a vanilla crafting menu (which never
+        // calls handleCopiedTerminal): copy the source data once, on first open.
+        if (!world.isClientSide && id != null && stack.get(TerminalDataComponents.COPY_SOURCE_ID) != null) {
+            handleCopiedTerminal(stack);
+            if (pinnedEntity != null) pinnedEntity.setPinnedStack(stack);
+            else entity.getInventory().setChanged();
         }
         terminalId = id;
         return id;
     }
 
     public boolean isTerminalSlot(int slotId) {
+        if (pinnedEntity != null) return false;
         if (hand == InteractionHand.OFF_HAND) return slotId == offhandIndex;
         // 1.21.8: Inventory.selected is private; getSelectedSlot() is the accessor.
         return slotId == hotbarStart + entity.getInventory().getSelectedSlot();
@@ -310,7 +360,7 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
         List<TerminalViewPayload.Section> sections = new ArrayList<>(view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
         sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), status,
-                current.slotCount(), current.filterItems(), current.filterMode()));
+                current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         List<TerminalViewPayload.VisibleSlot> visibleSlots = view.visibleSlots().stream()
                 .filter(slot -> slot.section() != sectionIndex)
                 .toList();
@@ -899,8 +949,18 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && !player.isRemoved()
-                && player.getItemInHand(hand).is(SimplestoragemanagerModItems.STORAGE_MANAGER);
+        if (!player.isAlive() || player.isRemoved()) return false;
+        if (pinnedEntity != null) {
+            return !pinnedEntity.isRemoved() && pinnedEntity.distanceToSqr(player) <= 64.0
+                    && pinnedEntity.getPinnedStack().is(SimplestoragemanagerModItems.STORAGE_MANAGER);
+        }
+        return player.getItemInHand(hand).is(SimplestoragemanagerModItems.STORAGE_MANAGER);
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (pinnedEntity != null && !world.isClientSide) pinnedEntity.syncPinnedStack();
+        super.broadcastChanges();
     }
 
     @Override

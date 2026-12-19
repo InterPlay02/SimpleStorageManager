@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -112,6 +113,63 @@ public final class TerminalSavedData extends SavedData {
         UUID owner = owners.get(terminalId);
         if (owner != null) return owner.equals(playerId);
         owners.put(terminalId, playerId);
+        setDirty();
+        return true;
+    }
+
+    public synchronized boolean hasCopyableTerminalData(UUID terminalId) {
+        return terminalId != null && !isTerminalDataEmpty(terminalId);
+    }
+
+    /** A recipe destination must have no terminal-owned SavedData before it is initialized. */
+    public synchronized boolean isTerminalDataEmpty(UUID terminalId) {
+        if (terminalId == null) return true;
+        if (owners.containsKey(terminalId) || !connections.getOrDefault(terminalId, List.of()).isEmpty()
+                || !notices.getOrDefault(terminalId, List.of()).isEmpty()
+                || lockedTerminals.contains(terminalId)) return false;
+        for (List<TerminalConnection> terminalConnections : connections.values()) {
+            for (TerminalConnection connection : terminalConnections) {
+                if (connection.connectionId().equals(terminalId)) return false;
+            }
+        }
+        return !customNames.containsKey(terminalId) && !filterConfigs.containsKey(terminalId)
+                && !organizeConfigs.containsKey(terminalId);
+    }
+
+    /** Clones all persisted state under fresh connection ids without mutating the source. */
+    public synchronized boolean copyTerminalData(UUID sourceId, UUID newId) {
+        if (sourceId == null || newId == null || sourceId.equals(newId)
+                || !hasCopyableTerminalData(sourceId) || !isTerminalDataEmpty(newId)) return false;
+
+        List<TerminalConnection> sourceConnections = connections.getOrDefault(sourceId, List.of());
+        Map<UUID, UUID> idMap = new HashMap<>();
+        List<TerminalConnection> copiedConnections = new ArrayList<>(sourceConnections.size());
+        for (int order = 0; order < sourceConnections.size(); order++) {
+            TerminalConnection connection = sourceConnections.get(order);
+            UUID newConnectionId;
+            do { newConnectionId = UUID.randomUUID(); } while (idMap.containsValue(newConnectionId));
+            idMap.put(connection.connectionId(), newConnectionId);
+            copiedConnections.add(connection.withIdentity(newConnectionId, order));
+        }
+
+        UUID owner = owners.get(sourceId);
+        if (owner != null) owners.put(newId, owner);
+        if (lockedTerminals.contains(sourceId)) lockedTerminals.add(newId);
+        connections.put(newId, copiedConnections);
+        List<Notice> sourceNotices = notices.get(sourceId);
+        if (sourceNotices != null && !sourceNotices.isEmpty()) notices.put(newId, new ArrayList<>(sourceNotices));
+
+        // Snapshot entries before adding new keys: mutating a HashMap during its own iteration
+        // would otherwise risk ConcurrentModificationException.
+        for (Map.Entry<UUID, UUID> mapping : idMap.entrySet()) {
+            String customName = customNames.get(mapping.getKey());
+            if (customName != null) customNames.put(mapping.getValue(), customName);
+            InventoryFilterLogic.FilterConfig filter = filterConfigs.get(mapping.getKey());
+            if (filter != null) filterConfigs.put(mapping.getValue(), new InventoryFilterLogic.FilterConfig(
+                    filter.items().stream().map(ItemStack::copy).toList(), filter.mode()));
+            InventoryOrganizerLogic.OrganizeConfig organize = organizeConfigs.get(mapping.getKey());
+            if (organize != null) organizeConfigs.put(mapping.getValue(), organize);
+        }
         setDirty();
         return true;
     }

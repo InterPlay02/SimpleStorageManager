@@ -72,7 +72,7 @@ final class ScreenViewState {
         if (sectionIndex >= 0 && sectionIndex < screen.view.sections().size()) {
         List<TerminalViewPayload.Section> sections = new ArrayList<>(screen.view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
-        sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), current.status(), current.slotCount(), current.filterItems(), current.filterMode()));
+        sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), current.status(), current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         screen.view = new TerminalViewPayload(screen.view.big(), screen.view.scrollOffset(), screen.view.maxScroll(), sections, screen.view.visibleSlots(), screen.view.notices(), screen.view.locked(), screen.view.originTargets(), screen.view.operationSequence(), screen.view.playerSlots(), screen.view.canMutateInventories(), screen.view.advanced(), screen.view.ownerName());
         ++screen.layoutRevision;
         }
@@ -140,7 +140,7 @@ final class ScreenViewState {
         if (sectionIndex >= 0 && sectionIndex < screen.view.sections().size()) {
         List<TerminalViewPayload.Section> sections = new ArrayList<>(screen.view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
-        sections.set(sectionIndex, new TerminalViewPayload.Section(payload.label(), current.coordinate(), payload.status(), current.slotCount(), current.filterItems(), current.filterMode()));
+        sections.set(sectionIndex, new TerminalViewPayload.Section(payload.label(), current.coordinate(), payload.status(), current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         List<TerminalViewPayload.VisibleSlot> visibleSlots = new ArrayList<>();
 
         for(TerminalViewPayload.VisibleSlot slot : screen.view.visibleSlots()) {

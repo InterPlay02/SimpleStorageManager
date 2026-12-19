@@ -14,6 +14,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.interplay.simplestoragemanager.access.ConnectionStatus;
 import net.interplay.simplestoragemanager.access.InventoryAdapter;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
+import net.interplay.simplestoragemanager.data.TerminalDataComponents;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.world.TerminalSavedData;
 
 import java.util.ArrayList;
@@ -154,6 +156,8 @@ final class MenuCraftingLogic {
                     RecipeType.CRAFTING, menu.craftingGrid.asCraftInput(), menu.world);
             if (recipe.isEmpty()) break;
             ItemStack output = resultSlot.getItem().copy();
+            ItemStack markedOutput = output.copy();
+            output.remove(net.interplay.simplestoragemanager.data.TerminalDataComponents.COPY_SOURCE_ID.get());
             if (initialRecipe == null) {
                 initialRecipe = recipe.get();
                 initialResult = output.copy();
@@ -165,6 +169,7 @@ final class MenuCraftingLogic {
             CraftingOutputInsertion insertion = MenuCraftingLogic.insertCraftingOutput(menu, player, output, previousRemote);
             if (!insertion.inserted()) break;
             previousRemote = insertion.remoteDestination();
+            menu.handleCopiedTerminal(markedOutput);
 
             List<ItemStack> gridBeforeCraft = new ArrayList<>(menu.craftingGrid.getContainerSize());
             for (int slot = 0; slot < menu.craftingGrid.getContainerSize(); slot++) {

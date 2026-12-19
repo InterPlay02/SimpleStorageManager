@@ -451,8 +451,9 @@ final class MenuConnectionLogic {
             List<ItemStack> filterItems = filterConfig == null ? List.of() : filterConfig.items();
             int filterMode = filterConfig == null ? 0
                     : filterConfig.mode() == InventoryFilterLogic.FilterMode.ALLOW ? 0 : 1;
+            boolean searchResults = section.connection() == null;
             sections.add(new TerminalViewPayload.Section(label(menu, section), coordinate(section.connection()),
-                    section.status().ordinal(), section.slotCount(), filterItems, filterMode));
+                    section.status().ordinal(), section.slotCount(), filterItems, filterMode, searchResults));
             for (int slot = 0; slot < section.slotCount(); slot++) {
                 ItemStack stack = section.stackAt(slot);
                 TerminalConnection connection = section.searchResults().isEmpty()

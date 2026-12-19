@@ -48,14 +48,26 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
                 if (!stack.isEmpty()) stack.setCount(count);
                 return stack;
             });
-    private static final StreamCodec<RegistryFriendlyByteBuf, Section> SECTION_CODEC = StreamCodec.composite(
-            ComponentSerialization.STREAM_CODEC, Section::label,
-            ByteBufCodecs.stringUtf8(128), Section::coordinate,
-            ByteBufCodecs.VAR_INT, Section::status,
-            ByteBufCodecs.VAR_INT, Section::slotCount,
-            ByteBufCodecs.<RegistryFriendlyByteBuf, ItemStack>list().apply(STACK_CODEC), Section::filterItems,
-            ByteBufCodecs.VAR_INT, Section::filterMode,
-            Section::new);
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> FILTER_ITEMS_CODEC =
+            ByteBufCodecs.<RegistryFriendlyByteBuf, ItemStack>list().apply(STACK_CODEC);
+    private static final StreamCodec<RegistryFriendlyByteBuf, Section> SECTION_CODEC = StreamCodec.of(
+            (buffer, section) -> {
+                ComponentSerialization.STREAM_CODEC.encode(buffer, section.label());
+                ByteBufCodecs.stringUtf8(128).encode(buffer, section.coordinate());
+                ByteBufCodecs.VAR_INT.encode(buffer, section.status());
+                ByteBufCodecs.VAR_INT.encode(buffer, section.slotCount());
+                FILTER_ITEMS_CODEC.encode(buffer, section.filterItems());
+                ByteBufCodecs.VAR_INT.encode(buffer, section.filterMode());
+                ByteBufCodecs.BOOL.encode(buffer, section.searchResults());
+            },
+            buffer -> new Section(
+                    ComponentSerialization.STREAM_CODEC.decode(buffer),
+                    ByteBufCodecs.stringUtf8(128).decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    FILTER_ITEMS_CODEC.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.BOOL.decode(buffer)));
     private static final StreamCodec<RegistryFriendlyByteBuf, UUID> UUID_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, UUID::getMostSignificantBits,
             ByteBufCodecs.VAR_LONG, UUID::getLeastSignificantBits,
@@ -195,7 +207,13 @@ public record TerminalViewPayload(boolean big, int scrollOffset, int maxScroll,
     }
 
     public record Section(Component label, String coordinate, int status, int slotCount,
-                          List<ItemStack> filterItems, int filterMode) {
+                          List<ItemStack> filterItems, int filterMode, boolean searchResults) {
+        /** Convenience constructor for ordinary inventories (not the "Search Results" section). */
+        public Section(Component label, String coordinate, int status, int slotCount,
+                       List<ItemStack> filterItems, int filterMode) {
+            this(label, coordinate, status, slotCount, filterItems, filterMode, false);
+        }
+
         public Section {
             filterItems = List.copyOf(filterItems.stream().map(ItemStack::copy).toList());
             filterMode = Math.max(0, Math.min(1, filterMode));

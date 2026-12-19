@@ -15,7 +15,9 @@ import net.minecraftforge.items.IItemHandler;
 import net.interplay.simplestoragemanager.access.ConnectionStatus;
 import net.interplay.simplestoragemanager.access.InventoryAdapter;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
+import net.interplay.simplestoragemanager.data.TerminalDataComponents;
 import net.interplay.simplestoragemanager.world.TerminalSavedData;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -344,6 +346,13 @@ final class MenuCraftingLogic {
                 break;
             }
 
+            // Keep a marked copy for ResultSlot.onTake (which performs the one-shot
+            // TerminalSavedData.copyTerminalData call), but strip the marker from every
+            // stack that actually leaves the crafting grid.
+            ItemStack markedOutput = output.copy();
+            TerminalDataComponents.clearCopySource(output);
+            TerminalDataComponents.clearCopySource(initialResult);
+
             StorageManagerGUIMenu.CraftingOutputInsertion insertion = insertCraftingOutput(menu, player, output, previousRemote);
             if (!insertion.inserted()) break;
             previousRemote = insertion.remoteDestination();
@@ -354,7 +363,7 @@ final class MenuCraftingLogic {
             }
             resultSlot.onQuickCraft(ItemStack.EMPTY, output);
             resultSlot.setByPlayer(ItemStack.EMPTY);
-            resultSlot.onTake(player, ItemStack.EMPTY);
+            resultSlot.onTake(player, markedOutput);
             craftedCount += output.getCount();
 
             boolean gridChanged = false;

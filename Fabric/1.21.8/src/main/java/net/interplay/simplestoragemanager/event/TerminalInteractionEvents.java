@@ -20,6 +20,7 @@ import net.interplay.simplestoragemanager.access.MultiblockDiscovery;
 import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
 import net.interplay.simplestoragemanager.data.TerminalDataComponents;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
 import net.interplay.simplestoragemanager.logic.TerminalOwnershipRules;
 import net.interplay.simplestoragemanager.network.DimensionalUpgradeOpenPayload;
@@ -177,18 +178,39 @@ public final class TerminalInteractionEvents {
         LAST_OPEN_TICK.put(player, tick);
         ensureTerminalId(player, hand);
         // The hand is synced as an extra screen-opening byte: 0 = main hand, 1 = off hand.
-        player.openMenu(new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<Byte>() {
+        player.openMenu(new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData>() {
             @Override public Component getDisplayName() {
                 return Component.translatable("gui.simplestoragemanager.storage_manager_gui.label_terminal");
             }
 
-            @Override public Byte getScreenOpeningData(ServerPlayer player) {
-                return (byte) (hand == InteractionHand.MAIN_HAND ? 0 : 1);
+            @Override public net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData getScreenOpeningData(ServerPlayer player) {
+                return new net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData(
+                        (byte) (hand == InteractionHand.MAIN_HAND ? 0 : 1), -1);
             }
 
             @Override public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id,
                     net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player ignored) {
                 return new StorageManagerGUIMenu(id, inventory, hand);
+            }
+        });
+    }
+
+    public static void openPinnedTerminal(ServerPlayer player, PinnedTerminalEntity terminal) {
+        long tick = player.level().getGameTime();
+        Long last = LAST_OPEN_TICK.get(player);
+        if (last != null && last == tick) return;
+        LAST_OPEN_TICK.put(player, tick);
+        if (terminal.isRemoved() || !terminal.getPinnedStack().is(SimplestoragemanagerModItems.STORAGE_MANAGER)) return;
+        player.openMenu(new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData>() {
+            @Override public Component getDisplayName() {
+                return Component.translatable("gui.simplestoragemanager.storage_manager_gui.label_terminal");
+            }
+            @Override public net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData getScreenOpeningData(ServerPlayer ignored) {
+                return new net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus.MenuOpenData((byte) 0, terminal.getId());
+            }
+            @Override public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id,
+                    net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player ignored) {
+                return new StorageManagerGUIMenu(id, inventory, InteractionHand.MAIN_HAND, terminal);
             }
         });
     }

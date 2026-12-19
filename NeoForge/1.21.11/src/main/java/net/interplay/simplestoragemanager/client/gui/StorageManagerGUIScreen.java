@@ -278,11 +278,13 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
                                 .withStyle(ChatFormatting.GRAY), 180);
             }
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY, tooltipStack);
-        } else if (!sectionMenuOpen && hoveredOrganizeSection >= 0 && view.advanced()) {
+        } else if (!sectionMenuOpen && hoveredOrganizeSection >= 0 && view.advanced()
+                && !isSearchResultsSection(hoveredOrganizeSection)) {
             graphics.setComponentTooltipForNextFrame(font,
                     List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.organize_inventory")),
                     mouseX, mouseY, tooltipStack);
-        } else if (!sectionMenuOpen && hoveredFilterSection >= 0 && view.advanced()) {
+        } else if (!sectionMenuOpen && hoveredFilterSection >= 0 && view.advanced()
+                && !isSearchResultsSection(hoveredFilterSection)) {
             if (isFilterEditing(hoveredFilterSection)) {
                 graphics.setComponentTooltipForNextFrame(font,
                         List.of(Component.translatable("gui.simplestoragemanager.storage_manager_gui.close_inventory_filter")),
@@ -309,6 +311,11 @@ public class StorageManagerGUIScreen extends AbstractContainerScreen<StorageMana
                 graphics.setTooltipForNextFrame(font, hoveredSlot.getItem(), mouseX, mouseY);
             }
         }
+    }
+
+    /** Search Results is a virtual section and has no organize/filter buttons or tooltips. */
+    private boolean isSearchResultsSection(int index) {
+        return index >= 0 && index < view.sections().size() && view.sections().get(index).searchResults();
     }
 
     private static void appendWrappedTooltipLines(List<Component> out, net.minecraft.client.gui.Font font,

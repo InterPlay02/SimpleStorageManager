@@ -49,7 +49,7 @@ final class ScreenSectionMenus {
             int slotY = top + 12;
             int bottom = slotY + rows * SLOT_SIZE + 2;
             // Os botões só existem quando o inventário está disponível.
-            if (section.connectionStatus() == ConnectionStatus.AVAILABLE) {
+            if (section.connectionStatus() == ConnectionStatus.AVAILABLE && !section.searchResults()) {
                 int[] rects = ScreenSectionMenus.sectionButtonRects(screen, top);
                 int filterButtonLeft = rects[0], filterButtonRight = rects[1];
                 int organizeButtonLeft = rects[2], organizeButtonRight = rects[3], buttonY = rects[4];
@@ -87,7 +87,8 @@ final class ScreenSectionMenus {
 
     static void toggleFilterEditMode(StorageManagerGUIScreen screen, int section) {
         if (section < 0 || section >= screen.view.sections().size()) return;
-        if (screen.view.sections().get(section).connectionStatus() != ConnectionStatus.AVAILABLE) return;
+        if (screen.view.sections().get(section).connectionStatus() != ConnectionStatus.AVAILABLE
+                || screen.view.sections().get(section).searchResults()) return;
         if (screen.filterEditSections.contains(section)) {
             ScreenSectionMenus.saveFilter(screen, section);
         } else {

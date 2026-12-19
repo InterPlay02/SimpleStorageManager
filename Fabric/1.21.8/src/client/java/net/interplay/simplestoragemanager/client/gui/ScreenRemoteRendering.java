@@ -174,7 +174,8 @@ final class ScreenRemoteRendering {
         screen.drawUnavailable(graphics, section, area.left(), cursor, area.right(), bottom, mouseX, mouseY);
         }
 
-        if (!unavailable && screen.view.advanced()) {
+        // Search Results is synthetic: it has no real inventory to filter or organize.
+        if (!unavailable && !section.searchResults() && screen.view.advanced()) {
         int[] rects = screen.sectionButtonRects(cursor);
         int filterButtonLeft = rects[0];
         int filterButtonRight = rects[1];

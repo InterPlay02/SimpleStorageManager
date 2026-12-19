@@ -8,12 +8,16 @@ import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModScreens;
 import net.interplay.simplestoragemanager.item.UpgradeTooltip;
 import net.interplay.simplestoragemanager.network.ServerConfigSyncPayload;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.interplay.simplestoragemanager.init.SimplestoragemanagerModEntities;
 
 /** Client entrypoint: screens, S2C receivers and client-only hooks. */
 public final class SimpleStorageManagerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         SimplestoragemanagerModScreens.register();
+        EntityRendererRegistry.register(SimplestoragemanagerModEntities.PINNED_TERMINAL, PinnedTerminalRenderer::new);
+        PinnedTerminalKeyBinding.register();
         ClientPayloadHandlers.register();
         ClientBridgeSetup.register();
         UpgradeTooltip.register();

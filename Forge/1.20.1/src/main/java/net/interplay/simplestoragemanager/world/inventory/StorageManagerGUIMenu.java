@@ -1,5 +1,6 @@
 package net.interplay.simplestoragemanager.world.inventory;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,7 @@ import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.data.TerminalConnection;
 import net.interplay.simplestoragemanager.data.TerminalDataComponents;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModItems;
+import net.interplay.simplestoragemanager.entity.PinnedTerminalEntity;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
 import net.interplay.simplestoragemanager.item.inventory.StorageManagerInventoryCapability;
 import net.interplay.simplestoragemanager.logic.ShiftDragPlanner;
@@ -77,6 +79,7 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
     public final Level world;
     public final Player entity;
     public final InteractionHand hand;
+    private final PinnedTerminalEntity pinnedEntity;
     public final int upgradeStart;
     public final int armorStart;
     public final int offhandIndex;
@@ -105,14 +108,19 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
     TerminalViewPayload view = new TerminalViewPayload(false, 0, 0, List.of(), List.of(), List.of());
 
     public StorageManagerGUIMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
-        this(id, inventory, readHand(extraData));
+        this(id, inventory, readHand(extraData), readPinnedEntity(extraData, inventory));
     }
 
     public StorageManagerGUIMenu(int id, Inventory inventory, InteractionHand hand) {
+        this(id, inventory, hand, null);
+    }
+
+    public StorageManagerGUIMenu(int id, Inventory inventory, InteractionHand hand, PinnedTerminalEntity pinnedEntity) {
         super(SimplestoragemanagerModMenus.STORAGE_MANAGER_GUI.get(), id);
         this.entity = inventory.player;
         this.world = entity.level();
         this.hand = hand;
+        this.pinnedEntity = pinnedEntity;
         if (!world.isClientSide) {
             terminalId = terminalId();
             MenuConnectionLogic.refreshServerView(this, false);
@@ -151,6 +159,22 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
             public boolean isActive() {
                 return !world.isClientSide;
             }
+
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                if (!world.isClientSide && !stack.isEmpty()) {
+                    CompoundTag tag = stack.getTag();
+                    UUID sourceId = TerminalDataComponents.getCopySource(stack);
+                    UUID newId = TerminalDataComponents.getTerminalId(stack);
+                    if (tag != null && sourceId != null && newId != null
+                            && player instanceof ServerPlayer serverPlayer) {
+                        TerminalSavedData.get(serverPlayer.serverLevel()).copyTerminalData(sourceId, newId);
+                    }
+                    // The marker is one-shot: never let it leak into the player's inventory.
+                    TerminalDataComponents.clearCopySource(stack);
+                }
+                super.onTake(player, stack);
+            }
         };
         addSlot(resultSlot);
         customSlots.put(resultSlot.index, resultSlot);
@@ -170,8 +194,14 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
                 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
+    private static PinnedTerminalEntity readPinnedEntity(FriendlyByteBuf buffer, Inventory inventory) {
+        if (buffer == null || !buffer.isReadable() || !buffer.readBoolean()) return null;
+        net.minecraft.world.entity.Entity entity = inventory.player.level().getEntity(buffer.readInt());
+        return entity instanceof PinnedTerminalEntity pinned ? pinned : null;
+    }
+
     public ItemStack terminalStack() {
-        ItemStack stack = entity.getItemInHand(hand);
+        ItemStack stack = pinnedEntity == null ? entity.getItemInHand(hand) : pinnedEntity.getPinnedStack();
         return stack.is(SimplestoragemanagerModItems.STORAGE_MANAGER.get()) ? stack : ItemStack.EMPTY;
     }
 
@@ -198,13 +228,24 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
         if (id == null && !world.isClientSide) {
             id = UUID.randomUUID();
             TerminalDataComponents.setTerminalId(stack, id);
-            entity.getInventory().setChanged();
+            if (pinnedEntity != null) pinnedEntity.setPinnedStack(stack);
+            else entity.getInventory().setChanged();
+        }
+        // Complete a copy whose result was taken from a vanilla crafting menu (which never
+        // calls the result-slot handler): copy the source data once, on first open.
+        UUID copySource = TerminalDataComponents.getCopySource(stack);
+        if (!world.isClientSide && id != null && copySource != null && entity instanceof ServerPlayer serverPlayer) {
+            TerminalSavedData.get(serverPlayer.serverLevel()).copyTerminalData(copySource, id);
+            TerminalDataComponents.clearCopySource(stack);
+            if (pinnedEntity != null) pinnedEntity.setPinnedStack(stack);
+            else entity.getInventory().setChanged();
         }
         terminalId = id;
         return id;
     }
 
     public boolean isTerminalSlot(int slotId) {
+        if (pinnedEntity != null) return false;
         if (hand == InteractionHand.OFF_HAND) return slotId == offhandIndex;
         return slotId == hotbarStart + entity.getInventory().selected;
     }
@@ -267,7 +308,7 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
         List<TerminalViewPayload.Section> sections = new ArrayList<>(view.sections());
         TerminalViewPayload.Section current = sections.get(sectionIndex);
         sections.set(sectionIndex, new TerminalViewPayload.Section(label, current.coordinate(), status,
-                current.slotCount(), current.filterItems(), current.filterMode()));
+                current.slotCount(), current.filterItems(), current.filterMode(), current.searchResults()));
         List<TerminalViewPayload.VisibleSlot> visibleSlots = view.visibleSlots().stream()
                 .filter(slot -> slot.section() != sectionIndex)
                 .toList();
@@ -410,8 +451,18 @@ public class StorageManagerGUIMenu extends AbstractContainerMenu implements Simp
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && !player.isRemoved()
-                && player.getItemInHand(hand).is(SimplestoragemanagerModItems.STORAGE_MANAGER.get());
+        if (!player.isAlive() || player.isRemoved()) return false;
+        if (pinnedEntity != null) {
+            return !pinnedEntity.isRemoved() && pinnedEntity.distanceToSqr(player) <= 64.0
+                    && pinnedEntity.getPinnedStack().is(SimplestoragemanagerModItems.STORAGE_MANAGER.get());
+        }
+        return player.getItemInHand(hand).is(SimplestoragemanagerModItems.STORAGE_MANAGER.get());
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (pinnedEntity != null && !world.isClientSide) pinnedEntity.syncPinnedStack();
+        super.broadcastChanges();
     }
 
     @Override

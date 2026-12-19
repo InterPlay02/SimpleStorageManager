@@ -40,6 +40,12 @@ public final class TerminalDataComponents {
                     .networkSynchronized(ByteBufCodecs.<ByteBuf, String>list()
                             .apply(ByteBufCodecs.STRING_UTF8)));
 
+    /** One-shot crafting marker removed before the copied terminal leaves the result slot. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> COPY_SOURCE_ID =
+            REGISTRY.registerComponentType("copy_source_id", builder -> builder
+                    .persistent(UUID_CODEC)
+                    .networkSynchronized(UUID_STREAM_CODEC));
+
     private TerminalDataComponents() {
     }
 }

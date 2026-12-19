@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 
 import net.interplay.simplestoragemanager.SimplestoragemanagerMod;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 
 public final class SimplestoragemanagerModRecipes {
     public static final DeferredRegister<RecipeSerializer<?>> REGISTRY =
@@ -15,6 +16,8 @@ public final class SimplestoragemanagerModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageManagerUpgradeRecipe>> STORAGE_MANAGER_UPGRADE =
             REGISTRY.register("storage_manager_upgrade", () -> StorageManagerUpgradeRecipe.StorageManagerUpgradeRecipeSerializer.INSTANCE);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageManagerCopyRecipe>> STORAGE_MANAGER_COPY =
+            REGISTRY.register("storage_manager_copy", () -> StorageManagerCopyRecipe.StorageManagerCopyRecipeSerializer.INSTANCE);
 
     private SimplestoragemanagerModRecipes() {
     }
