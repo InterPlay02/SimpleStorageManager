@@ -485,34 +485,37 @@ final class MenuConnectionLogic {
         if (id == null) return List.of();
         List<TerminalViewPayload.OriginTarget> targets = new ArrayList<>();
         for (TerminalOriginMemory.OriginRecord record : TerminalOriginMemory.records(player, id)) {
-            int targetSection = -1;
-            int targetSlot = -1;
-            int targetSlotLimit = 0;
-            if (menu.search.isBlank()) {
-                for (int section = 0; section < menu.serverSections.size(); section++) {
-                    StorageManagerGUIMenu.ServerSection candidate = menu.serverSections.get(section);
-                    if (StorageManagerGUIMenu.sameOriginConnection(candidate.connection(), record.connection())) {
-                        targetSection = section;
-                        targetSlot = record.slot();
-                        targetSlotLimit = candidate.slotLimitAt(record.slot(), record.item());
-                        break;
+            // A busca pode exibir a seção sintética de resultados e, logo abaixo, as seções
+            // inteiras cujo nome corresponde ao termo digitado. A origem pode aparecer em mais de
+            // uma seção ao mesmo tempo, então um alvo é enviado para cada seção que a exibe:
+            // nas seções inteiras o slot exibido é o slot real; nos resultados de busca o slot
+            // exibido é o índice dentro de searchResults.
+            boolean mapped = false;
+            for (int section = 0; section < menu.serverSections.size(); section++) {
+                StorageManagerGUIMenu.ServerSection candidate = menu.serverSections.get(section);
+                if (candidate.searchResults().isEmpty()) {
+                    if (StorageManagerGUIMenu.sameOriginConnection(candidate.connection(), record.connection())
+                            && record.slot() >= 0 && record.slot() < candidate.slotCount()) {
+                        targets.add(new TerminalViewPayload.OriginTarget(section, record.slot(),
+                                record.item(), record.remaining(), candidate.slotLimitAt(record.slot(), record.item())));
+                        mapped = true;
                     }
-                }
-            } else if (menu.serverSections.size() == 1) {
-                List<StorageManagerGUIMenu.SearchEntry> results = menu.serverSections.get(0).searchResults();
-                for (int slot = 0; slot < results.size(); slot++) {
-                    StorageManagerGUIMenu.SearchEntry entry = results.get(slot);
-                    if (StorageManagerGUIMenu.sameOriginConnection(entry.connection(), record.connection())
-                            && entry.slot() == record.slot()) {
-                        targetSection = 0;
-                        targetSlot = slot;
-                        targetSlotLimit = entry.slotLimit();
-                        break;
+                } else {
+                    List<StorageManagerGUIMenu.SearchEntry> results = candidate.searchResults();
+                    for (int slot = 0; slot < results.size(); slot++) {
+                        StorageManagerGUIMenu.SearchEntry entry = results.get(slot);
+                        if (StorageManagerGUIMenu.sameOriginConnection(entry.connection(), record.connection())
+                                && entry.slot() == record.slot()) {
+                            targets.add(new TerminalViewPayload.OriginTarget(section, slot,
+                                    record.item(), record.remaining(), entry.slotLimit()));
+                            mapped = true;
+                            break;
+                        }
                     }
                 }
             }
-            targets.add(new TerminalViewPayload.OriginTarget(targetSection, targetSlot,
-                    record.item(), record.remaining(), targetSlotLimit));
+            if (!mapped) targets.add(new TerminalViewPayload.OriginTarget(-1, -1,
+                    record.item(), record.remaining(), 0));
         }
         return List.copyOf(targets);
     }
