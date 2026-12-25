@@ -3,7 +3,7 @@
 # Simple Storage Manager
 
 [![Version](https://img.shields.io/github/v/release/InterPlay02/SimpleStorageManager?label=Latest%20version&color=orange)](https://github.com/InterPlay02/SimpleStorageManager/releases)
-![Modrinth](https://img.shields.io/badge/Available%20on-Modrinth-1bd96a?logo=modrinth&logoColor=white)
+![Modrinth](https://img.shields.io/badge/Soon™%20on-Modrinth-1bd96a?logo=modrinth&logoColor=white)
 [![CurseForge](https://img.shields.io/badge/Available%20on-CurseForge-f16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/simplestoragemanager)
 [![License](https://img.shields.io/github/license/InterPlay02/SimpleStorageManager?label=License&color=blue)](https://github.com/InterPlay02/SimpleStorageManager/blob/main/LICENSE)
 
@@ -46,10 +46,11 @@ The mod includes compatibility with the following mods:
 
 | Loader | Minecraft | Mod version |
 |---|---|---|
-| NeoForge | 1.21.1 | v1.5.1 |
-|  | 1.21.11 | v1.2.1 |
-| Fabric | 1.21.8 | v1.3.1 |
-| Forge | 1.20.1 | v1.2.1 |
+| NeoForge | 1.21.1 | v1.5.3 |
+|  | 1.21.11 | v1.2.3 |
+| Fabric | 1.21.8 | v1.3.3 |
+|  | 1.21.11 | v1.0.0 |
+| Forge | 1.20.1 | v1.2.2 |
 
 ## License
 

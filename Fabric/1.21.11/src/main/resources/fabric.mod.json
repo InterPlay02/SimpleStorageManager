@@ -1,18 +1,46 @@
 {
   "schemaVersion": 1,
   "id": "simplestoragemanager",
-  "version": "TODO",
+  "version": "v${version}",
   "name": "Simple Storage Manager",
-  "description": "TODO: Add a description.",
+  "description": "A Minecraft mod that lets you access your storage from anywhere, without having to walk back and forth to your chests.",
   "authors": [
     "InterPlay"
   ],
-  "license": "TODO",
+  "license": "MIT",
+  "icon": "assets/simplestoragemanager/textures/mod_logo.png",
   "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.interplay.simplestoragemanager.SimpleStorageManager"
+    ],
+    "client": [
+      "net.interplay.simplestoragemanager.client.SimpleStorageManagerClient"
+    ],
+    "rei_common": [
+      "net.interplay.simplestoragemanager.integration.ReiUpgradeRecipePlugin"
+    ],
+    "rei_client": [
+      "net.interplay.simplestoragemanager.integration.ReiTerminalIntegration"
+    ],
+    "jei_mod_plugin": [
+      "net.interplay.simplestoragemanager.integration.JeiTerminalIntegration"
+    ]
+  },
+  "mixins": [
+    "simplestoragemanager.mixins.json"
+  ],
+  "accessWidener": "simplestoragemanager.accesswidener",
   "depends": {
-    "fabricloader": "TODO",
-    "minecraft": "TODO",
-    "java": "TODO",
-    "fabric-api": "TODO"
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=25",
+    "fabric-api": ">=0.141.7"
+  },
+  "suggests": {
+    "jei": ">=27.55.0.122",
+    "roughlyenoughitems": ">=21.11.816",
+    "storagedrawers": ">=20.0.1",
+    "legendarytooltips": ">=1.6.0.1"
   }
 }

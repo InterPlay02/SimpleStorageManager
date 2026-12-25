@@ -1,16 +1,116 @@
 plugins {
-    id 'fabric-loom' version 'TODO'
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'maven-publish'
 }
 
-version = 'TODO'
-group = 'net.interplay'
-base.archivesName = 'SimpleStorageManager'
+// Export name pattern: SimpleStorageManager-Fabric-v<mod_version> (e.g. v1.1)
+version = "v${project.mod_version}"
+group = project.maven_group
 
-// TODO: Set the Java toolchain for the target Minecraft version.
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    // CurseMaven hosts the confirmed Fabric 1.21.11 build of Storage Drawers.
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    // REI API artifact supplies the Architectury/cloth types referenced by its signatures.
+    maven { url = 'https://maven.shedaniel.me' }
+    // JEI API artifact (Fabric) for the recipe-viewer integration.
+    maven { url = 'https://maven.blamejared.com' }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/simplestoragemanager.accesswidener")
+
+    // Keep a dedicated client source set so loader-independent (main/common) code stays
+    // separate from client-only code (screens, recipe-viewer integrations).
+    splitEnvironmentSourceSets()
+
+    mods {
+        "simplestoragemanager" {
+            sourceSet sourceSets.main
+                   sourceSet sourceSets.client
+        }
+    }
+}
 
 dependencies {
-    minecraft "com.mojang:minecraft:${minecraft_version}"
-    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    // TODO: Configure mappings using mappings_version and the chosen mapping provider.
+    // To change the versions see gradle.properties
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Optional integrations: compile only, never bundled in the exported jar.
+    // (modCompileOnly is Loom's compileOnly for mod dependencies: remapped for
+    // compilation, absent at runtime unless the player installs the mod.)
+    modCompileOnly "mezz.jei:jei-1.21.11-fabric-api:27.55.0.122"     // JEI 27.55.0.122+ Fabric 1.21.11
+    modCompileOnly "curse.maven:storage-drawers-223852:8861400"    // Storage Drawers 20.0.1+ Fabric 1.21.11
+    // REI completo traz DefaultCustomShapedDisplay/DefaultCustomShapelessDisplay
+    // (exigidos pelo display da receita de upgrade); a API traz Architectury/cloth-config
+    // no compile classpath. Nada disso é embutido no JAR final.
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-fabric:21.11.816"     // REI 21.11.816+ Fabric 1.21.11
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:21.11.816" // REI API 21.11.816+
+    // Legendary Tooltips: a borda dele é desenhada pelos handlers que ele registra nos
+    // eventos de tooltip do Iceberg (dependência dele), que só disparam com um ItemStack
+    // associado à tooltip. LegendaryTooltipsCompat associa o stack do terminal às
+    // tooltips de botão/menu e usa o evento GATHER do Iceberg para manter o texto
+    // original. Iceberg entra compileOnly só para compilar essa classe; em runtime ele
+    // só é usado se estiver instalado (junto com o Legendary Tooltips).
+    modCompileOnly "curse.maven:legendary-tooltips-fabric-542478:8677157" // Legendary Tooltips 1.6.0.1+ Fabric 1.21.11
+    modCompileOnly "curse.maven:iceberg-fabric-539382:8954854"           // Iceberg 1.4.0.2 Fabric 1.21.11 (dependência do Legendary Tooltips)
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    def modVersion = project.mod_version
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        // fabric.mod.json adds the "v" prefix itself, so pass the raw mod_version here.
+        expand "version": modVersion
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+java {
+    // Fabric Loom 1.20 requires Java 25; Gradle, compilation and runClient all use Java 25.
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+
+    // Loom attaches sourcesJar to the RemapSourcesJar task and to the build task.
+    withSourcesJar()
+}
+
+// Configure RunClient client arguments based on external configuration.
+// The external-player.properties file is gitignored and not included in JAR export.
+// When the file exists, the runClient task will use the configured username/UUID.
+// When it doesn't exist (JAR export),
+// the mod falls back to default "Player"/test UUID.
+def playerProps = new Properties()
+def propsFile = project.file("external-player.properties")
+def username = "Player"
+def uuid = "00000000-0000-0000-0000-000000000000"
+if (propsFile.exists()) {
+    propsFile.withReader { reader -> playerProps.load(reader) }
+    username = playerProps.getProperty("username", "Player")
+    uuid = playerProps.getProperty("uuid", "00000000-0000-0000-0000-00000000")
+}
+
+// runClient is a JavaExec task; pass --username/--uuid as program arguments,
+// exactly like the Forge/NeoForge client configuration.
+tasks.named("runClient", JavaExec) { JavaExec execTask ->
+    execTask.args("--username", username, "--uuid", uuid)
 }
