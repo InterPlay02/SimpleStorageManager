@@ -45,6 +45,9 @@ dependencies {
     // Optional integrations: compile only, never bundled in the exported jar.
     // (modCompileOnly is Loom's compileOnly for mod dependencies: remapped for
     // compilation, absent at runtime unless the player installs the mod.)
+    // Compatibilidade é com a versão indicada OU MAIS NOVA: compila-se contra a versão
+    // MÍNIMA (abaixo) e os "suggests" >= do fabric.mod.json declaram esse mínimo; em
+    // runtime qualquer versão mais nova instalada é aceita, nada fica fixo.
     modCompileOnly "mezz.jei:jei-1.21.11-fabric-api:27.55.0.122"     // JEI 27.55.0.122+ Fabric 1.21.11
     modCompileOnly "curse.maven:storage-drawers-223852:8861400"    // Storage Drawers 20.0.1+ Fabric 1.21.11
     // REI completo traz DefaultCustomShapedDisplay/DefaultCustomShapelessDisplay
@@ -58,8 +61,10 @@ dependencies {
     // tooltips de botão/menu e usa o evento GATHER do Iceberg para manter o texto
     // original. Iceberg entra compileOnly só para compilar essa classe; em runtime ele
     // só é usado se estiver instalado (junto com o Legendary Tooltips).
-    modCompileOnly "curse.maven:legendary-tooltips-fabric-542478:8677157" // Legendary Tooltips 1.6.0.1+ Fabric 1.21.11
-    modCompileOnly "curse.maven:iceberg-fabric-539382:8954854"           // Iceberg 1.4.0.2 Fabric 1.21.11 (dependência do Legendary Tooltips)
+    // Legendary Tooltips 1.6.0.1+: nenhuma dependência de compilação dele — o código só
+    // usa classes do Iceberg (dependência dele) e o "suggests" >= do fabric.mod.json
+    // declara o mínimo. Qualquer versão mais nova instalada é aceita em runtime.
+    modCompileOnly "curse.maven:iceberg-fabric-539382:8954854"           // Iceberg 1.4.0.2+ Fabric 1.21.11 (dependência do Legendary Tooltips)
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

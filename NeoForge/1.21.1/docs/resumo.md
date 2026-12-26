@@ -206,7 +206,13 @@ Dependência `compileOnly`. A mochila Sophisticated é resolvida quando colocada
 
 Dependência `compileOnly`. Integração para os modos de transferência e extração. Shift-clique do inventário do jogador não transfere upgrades para os slots do terminal. Shift-clique em um upgrade instalado tenta movê-lo, nesta ordem, para um slot compatível do inventário principal, hotbar e inventários conectados disponíveis; se não encontrar destino, não o remove.
 
-### 9g. Outras
+### 9g. Prioridade entre recipe viewers
+
+Com mais de um recipe viewer instalado, quem mostra a receita é o viewer com o overlay ativado. A regra (`RecipeViewerPriority`, adaptada da versão Forge 1.20.1) só é avaliada no momento em que um atalho de receita/usos/favorito é apertado com o terminal aberto: um overlay ativado, deixa como está; mais de um ativado, mantém o de maior prioridade (EMI > REI > JEI) e desativa os outros; nenhum ativado, ativa o instalado de maior prioridade. Nenhum estado é salvo/restaurado e nenhuma tecla é cancelada. Como REI e JEI tratam os atalhos mesmo com o overlay desativado, o viewer perdedor também é bloqueado na origem do item sob o mouse: o focused-stack provider responde "sem item" para o REI (`reiShouldYield`), o GUI handler responde vazio para o JEI (`jeiShouldYield`) e o stack provider responde vazio para o EMI (`emiShouldYield`).
+
+Com o EMI instalado, a camada JEMI dele pula o registro dos plugins de GUI e vanilla do JEI (overlay, receitas, catalisadores) e dos plugins JEI de mods que ele trata, incluindo o SSM. `JeiGuiRevivePlugin` (UID com namespace próprio para não ser pulado) delega essas fases de volta aos plugins originais do JEI, com o overlay do JEI começando desativado; sem EMI ele não faz nada. Como o REI consome R/U mesmo com o overlay desativado, quando o JEI é o vencedor no terminal o SSM abre a tela de receitas do JEI diretamente e cancela a tecla. Validado em jogo em 2026-12-25: EMI, REI e JEI mostram fabricação, upgrade e duplicação, cada um no seu overlay/GUI, sem receita duplicada.
+
+### 9h. Outras
 
 Outras integrações mod podem ser compatíveis atravéz do hit-test compartilhado (`TerminalHoverHit`) e do sistema de payloads padrão. A compatibilidade depende das funcionalidades específicas de cada mod e deve ser verificada caso a caso.
 

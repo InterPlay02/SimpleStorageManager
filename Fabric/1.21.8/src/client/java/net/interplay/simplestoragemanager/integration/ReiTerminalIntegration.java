@@ -56,6 +56,11 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
             if (!(screen instanceof StorageManagerGUIScreen terminal)) {
                 return pass();
             }
+            // O REI trata os atalhos de receita/usos mesmo com o overlay desativado;
+            // responder "sem item" para ele não sobrescrever o viewer vencedor.
+            if (RecipeViewerPriority.reiShouldYield()) {
+                return blocked();
+            }
             ItemStack stack = terminal.getHoveredItem(mouse.x, mouse.y);
             return stack.isEmpty() ? pass() : focused(EntryStacks.of(new ItemStack(stack.getItem())));
         }
@@ -78,5 +83,10 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
 
     private static dev.architectury.event.CompoundEventResult<EntryStack<?>> pass() {
         return dev.architectury.event.CompoundEventResult.pass();
+    }
+
+    /** Interrompe a busca do REI sem item focado, sem deixar o provider padrão responder. */
+    private static dev.architectury.event.CompoundEventResult<EntryStack<?>> blocked() {
+        return dev.architectury.event.CompoundEventResult.<EntryStack<?>>interruptFalse(null);
     }
 }

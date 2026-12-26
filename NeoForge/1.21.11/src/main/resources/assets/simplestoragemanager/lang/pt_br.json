@@ -1,5 +1,6 @@
 {
   "item.simplestoragemanager.storage_manager": "Gerenciador de Armazenamento",
+  "entity.simplestoragemanager.pinned_terminal": "Gerenciador de Armazenamento",
   "key.simplestoragemanager.pin_terminal": "Fixar/desafixar Gerenciador de Armazenamento (Shift+Delete)",
   "key.category.simplestoragemanager.controls": "Simple Storage Manager",
   "item.simplestoragemanager.storage_manager_advanced": "Gerenciador de Armazenamento Avançado",

@@ -9,6 +9,10 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -102,6 +106,25 @@ public class StorageManagerUpgradeRecipe implements CraftingRecipe {
     @Override
     public boolean isSpecial() {
         return true;
+    }
+
+    /**
+     * Desde o 1.21.2 o cliente só recebe os {@code RecipeDisplay} sincronizados, não a
+     * receita inteira. Sem este override a receita não tem display para sincronizar e os
+     * recipe viewers (REI/JEI) não a exibem no cliente.
+     */
+    @Override
+    public java.util.List<RecipeDisplay> display() {
+        java.util.List<SlotDisplay> ingredients = this.pattern.ingredients().stream()
+                .map(ingredient -> ingredient.map(Ingredient::display)
+                        .orElse(SlotDisplay.Empty.INSTANCE))
+                .toList();
+        return java.util.List.of(new ShapedCraftingRecipeDisplay(
+                this.pattern.width(),
+                this.pattern.height(),
+                ingredients,
+                new SlotDisplay.ItemStackSlotDisplay(getResultItem(null)),
+                new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
     }
 
     private static boolean isBasicTerminal(ItemStack stack) {

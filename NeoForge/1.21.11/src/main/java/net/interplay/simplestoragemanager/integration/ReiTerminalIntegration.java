@@ -15,12 +15,14 @@ import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.forge.REIPluginClient;
 import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapedDisplay;
+import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapelessDisplay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
@@ -85,6 +87,19 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
                     recipe.pattern.height()
                 );
             });
+        // A receita de duplicação também é isSpecial(); sem filler próprio o REI a ignora.
+        registry.beginFiller(net.minecraft.world.item.crafting.RecipeHolder.class)
+            .filter(holder -> holder.value() instanceof StorageManagerCopyRecipe
+                    && holder.value().getType() == RecipeType.CRAFTING)
+            .fill(holder -> {
+                StorageManagerCopyRecipe recipe = (StorageManagerCopyRecipe) holder.value();
+                return new DefaultCustomShapelessDisplay(
+                    inputs(recipe.getIngredients()),
+                    List.of(EntryIngredient.of(EntryStacks.of(
+                        recipe.getResultItem(RegistryAccess.EMPTY)))),
+                    java.util.Optional.of(holder.id().identifier())
+                );
+            });
     }
 
     /**
@@ -114,8 +129,12 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
 
     /** Converte os ingredients da receita de upgrade nas entradas esperadas pelo REI. */
     private static List<EntryIngredient> inputs(StorageManagerUpgradeRecipe recipe) {
+        return inputs(recipe.getIngredients());
+    }
+
+    private static List<EntryIngredient> inputs(List<Ingredient> ingredients) {
         List<EntryIngredient> inputs = new ArrayList<>();
-        for (Ingredient ingredient : recipe.getIngredients()) {
+        for (Ingredient ingredient : ingredients) {
             List<EntryStack<?>> stacks = new ArrayList<>();
             for (ItemStack stack : ingredient.display().resolveForStacks(net.minecraft.util.context.ContextMap.EMPTY)) {
                 if (!stack.isEmpty()) stacks.add(EntryStacks.of(stack));
@@ -137,6 +156,12 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
         public CompoundEventResult<EntryStack<?>> provide(Screen screen, Point mouse) {
             if (!(screen instanceof StorageManagerGUIScreen terminal)) {
                 return CompoundEventResult.pass();
+            }
+            // Outro viewer é o vencedor e o overlay do REI está desativado: o REI não pode
+            // responder pelo item, senão o atalho dele abre a receita mesmo assim
+            // (ver RecipeViewerPriority.reiShouldYield).
+            if (RecipeViewerPriority.reiShouldYield()) {
+                return CompoundEventResult.<EntryStack<?>>interruptFalse(null);
             }
             ItemStack stack = terminal.getHoveredItem(mouse.x, mouse.y);
             if (stack.isEmpty()) {

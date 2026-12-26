@@ -161,6 +161,12 @@ public final class ReiTerminalIntegration implements REIClientPlugin {
             if (!(screen instanceof StorageManagerGUIScreen terminal)) {
                 return CompoundEventResult.pass();
             }
+            // Outro viewer é o vencedor e o overlay do REI está desativado: o REI não pode
+            // responder pelo item, senão o atalho dele abre a receita mesmo assim
+            // (ver RecipeViewerPriority.reiShouldYield).
+            if (RecipeViewerPriority.reiShouldYield()) {
+                return CompoundEventResult.<EntryStack<?>>interruptFalse(null);
+            }
             ItemStack stack = terminal.getHoveredItem(mouse.x, mouse.y);
             if (stack.isEmpty()) {
                 return CompoundEventResult.pass();

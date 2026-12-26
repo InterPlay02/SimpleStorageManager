@@ -1,5 +1,6 @@
 {
   "item.simplestoragemanager.storage_manager": "Storage Manager",
+  "entity.simplestoragemanager.pinned_terminal": "Storage Manager",
   "key.simplestoragemanager.pin_terminal": "Pin/Unpin Storage Manager (Shift+Delete)",
   "key.categories.simplestoragemanager": "Simple Storage Manager",
   "item.simplestoragemanager.storage_manager_advanced": "Advanced Storage Manager",

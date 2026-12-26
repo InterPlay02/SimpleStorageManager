@@ -6,6 +6,7 @@ import net.interplay.simplestoragemanager.ClientBridge;
 import net.interplay.simplestoragemanager.network.ClientPayloadHandlers;
 import net.interplay.simplestoragemanager.config.SimplestoragemanagerConfig;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModScreens;
+import net.interplay.simplestoragemanager.integration.RecipeViewerPriority;
 import net.interplay.simplestoragemanager.item.UpgradeTooltip;
 import net.interplay.simplestoragemanager.network.ServerConfigSyncPayload;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -21,6 +22,7 @@ public final class SimpleStorageManagerClient implements ClientModInitializer {
         ClientPayloadHandlers.register();
         ClientBridgeSetup.register();
         UpgradeTooltip.register();
+        RecipeViewerPriority.register();
 
         ClientBridge.menuStateSender = ClientPlayNetworking::send;
         ClientBridge.configHandler = payload ->

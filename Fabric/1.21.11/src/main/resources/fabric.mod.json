@@ -41,6 +41,7 @@
     "jei": ">=27.55.0.122",
     "roughlyenoughitems": ">=21.11.816",
     "storagedrawers": ">=20.0.1",
-    "legendarytooltips": ">=1.6.0.1"
+    "legendarytooltips": ">=1.6.0.1",
+    "iceberg": ">=1.4.0.2"
   }
 }

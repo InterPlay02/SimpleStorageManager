@@ -10,6 +10,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -115,6 +119,19 @@ public class StorageManagerCopyRecipe implements CraftingRecipe {
     }
 
     @Override public boolean isSpecial() { return true; }
+
+    /**
+     * Desde o 1.21.2 o cliente só recebe os {@code RecipeDisplay} sincronizados, não a
+     * receita inteira. Sem este override a receita não tem display para sincronizar e os
+     * recipe viewers (REI/JEI) não a exibem no cliente.
+     */
+    @Override
+    public List<RecipeDisplay> display() {
+        return List.of(new ShapelessCraftingRecipeDisplay(
+                ingredients.stream().map(Ingredient::display).toList(),
+                new SlotDisplay.ItemStackSlotDisplay(getResultItem(null)),
+                new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
+    }
 
     private static Match findMatch(CraftingInput input, TerminalSavedData data) {
         int sourceSlot = -1;

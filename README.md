@@ -46,7 +46,7 @@ The mod includes compatibility with the following mods:
 
 | Loader | Minecraft | Mod version |
 |---|---|---|
-| NeoForge | 1.21.1 | v1.5.3 |
+| NeoForge | 1.21.1 | v1.6.0 |
 |  | 1.21.11 | v1.2.3 |
 | Fabric | 1.21.8 | v1.3.3 |
 |  | 1.21.11 | v1.0.0 |

@@ -116,6 +116,12 @@ public final class EmiTerminalIntegration implements EmiPlugin {
 
         @Override
         public EmiStackInteraction getStackAt(StorageManagerGUIScreen screen, int mouseX, int mouseY) {
+            // Outro viewer é o vencedor e o overlay do EMI está desativado: o EMI não pode
+            // responder pelo item, senão o atalho dele abre a receita mesmo assim
+            // (ver RecipeViewerPriority.emiShouldYield).
+            if (RecipeViewerPriority.emiShouldYield()) {
+                return EmiStackInteraction.EMPTY;
+            }
             ItemStack stack = screen.getHoveredItem(mouseX, mouseY);
             if (stack.isEmpty()) {
                 return EmiStackInteraction.EMPTY;

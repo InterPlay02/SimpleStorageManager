@@ -22,6 +22,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.interplay.simplestoragemanager.SimplestoragemanagerMod;
 import net.interplay.simplestoragemanager.client.gui.StorageManagerGUIScreen;
 import net.interplay.simplestoragemanager.init.SimplestoragemanagerModMenus;
+import net.interplay.simplestoragemanager.recipe.StorageManagerCopyRecipe;
 import net.interplay.simplestoragemanager.recipe.StorageManagerUpgradeRecipe;
 import net.interplay.simplestoragemanager.world.inventory.StorageManagerGUIMenu;
 
@@ -79,6 +80,11 @@ public final class JeiTerminalIntegration implements IModPlugin {
         registration.getCraftingCategory().addExtension(
             StorageManagerUpgradeRecipe.class,
             new UpgradeRecipeExtension()
+        );
+        // A receita de duplicação também é isSpecial(); sem extensão própria o JEI a ignora.
+        registration.getCraftingCategory().addExtension(
+            StorageManagerCopyRecipe.class,
+            new CopyRecipeExtension()
         );
     }
 
@@ -155,6 +161,28 @@ public final class JeiTerminalIntegration implements IModPlugin {
     }
 
     /**
+     * Extensão que faz o JEI exibir a receita de duplicação (special, shapeless).
+     * O {@code setRecipe} padrão da interface usa o {@code display()} da receita;
+     * largura/altura 0 é o layout shapeless.
+     */
+    private static final class CopyRecipeExtension
+            implements ICraftingCategoryExtension<StorageManagerCopyRecipe> {
+
+        @Override
+        public List<net.minecraft.world.item.crafting.display.SlotDisplay> getIngredients(
+                RecipeHolder<StorageManagerCopyRecipe> recipeHolder) {
+            return recipeHolder.value().getIngredients().stream()
+                    .map(net.minecraft.world.item.crafting.Ingredient::display)
+                    .toList();
+        }
+
+        @Override
+        public boolean isHandled(RecipeHolder<StorageManagerCopyRecipe> recipeHolder) {
+            return true;
+        }
+    }
+
+    /**
      * GUI container handler that exposes item stacks under the mouse in the terminal screen
      * to JEI, so keyboard shortcuts (R = recipes, U = uses, favorite) work when hovering
      * over items in the terminal's player inventory and crafting grid slots.
@@ -173,6 +201,12 @@ public final class JeiTerminalIntegration implements IModPlugin {
             double mouseX,
             double mouseY
         ) {
+            // Outro viewer é o vencedor e o overlay do JEI está desativado: o JEI não pode
+            // responder pelo item, senão o atalho dele abre a receita mesmo assim
+            // (ver RecipeViewerPriority.jeiShouldYield).
+            if (RecipeViewerPriority.jeiShouldYield()) {
+                return Optional.empty();
+            }
             ItemStack stack = screen.getHoveredItem(mouseX, mouseY);
             if (stack.isEmpty()) {
                 return Optional.empty();
